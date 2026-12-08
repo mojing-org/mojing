@@ -1,0 +1,21 @@
+[package]
+name = "mojing"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/mojing"
+readme = "README.md"
+description = "Mojing (《墨经》) — Modern GPU-driven 3D rendering engine in Rust and wgpu featuring Reverse-Z depth, Cook-Torrance PBR, Compute HDR IBL, 100k indirect instancing, SAH BVH, and GPU picking."
+keywords = ["3d", "graphics", "wgpu", "rendering", "pbr"]
+categories = ["graphics", "rendering", "rendering::engine"]
+
+[features]
+default = []
+native = ["dep:mojing-native"]
+
+[dependencies]
+mojing-core = { version = "0.1.0", path = "../mojing-core" }
+mojing-native = { version = "0.1.0", path = "../mojing-native", optional = true }

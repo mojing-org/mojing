@@ -1,0 +1,24 @@
+[package]
+name = "mojing-native"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/mojing-native"
+readme = "README.md"
+description = "Native Metal, Vulkan, and DX12 headless rendering host and Golden Image visual regression harness for the Mojing 3D rendering engine."
+keywords = ["3d", "graphics", "wgpu", "headless", "rendering"]
+categories = ["graphics", "rendering", "development-tools::testing"]
+
+[dependencies]
+mojing-core = { version = "0.1.0", path = "../mojing-core" }
+wgpu.workspace = true
+glam.workspace = true
+pollster.workspace = true
+image.workspace = true
+log.workspace = true
+
+[dev-dependencies]
+winit.workspace = true
