@@ -1,0 +1,1880 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mojing Studio — Industrial 3D UI Design System & Interactive Prototype</title>
+    <style>
+      :root {
+        /* ── Surface Elevation Ladder (Obsidian Machined Dark) ── */
+        --bg-void: #05070c;
+        --bg-canvas: #070a10;
+        --bg-panel: #0c111b;
+        --bg-panel-elev: #0f1624;
+        --bg-card: #121a2a;
+        --bg-widget: #172134;
+        --bg-widget-hover: #1e2b42;
+        --bg-widget-active: #25344f;
+
+        /* ── Hairline Borders & Top-Edge Specular Rim Highlights ── */
+        --border-hairline: rgba(255, 255, 255, 0.075);
+        --border-subtle: rgba(255, 255, 255, 0.11);
+        --border-strong: rgba(255, 255, 255, 0.18);
+        --border-amber: rgba(245, 158, 11, 0.55);
+        --border-cyan: rgba(56, 189, 248, 0.45);
+        --rim-top: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+        --rim-top-bright: inset 0 1px 0 rgba(255, 255, 255, 0.13);
+        --rim-inset: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+
+        /* ── Brand & Semantic Accents ── */
+        --amber: #f59e0b;
+        --amber-bright: #fde68a;
+        --amber-soft: rgba(245, 158, 11, 0.14);
+        --copper: #ea580c;
+        --cyan: #38bdf8;
+        --cyan-soft: rgba(56, 189, 248, 0.14);
+        --ok: #22c55e;
+        --warn: #f59e0b;
+        --err: #ef4444;
+
+        /* ── 3D Axis Standard Colors (Muscle Memory) ── */
+        --axis-x: #ef4444;
+        --axis-y: #22c55e;
+        --axis-z: #3b82f6;
+
+        /* ── Typography ── */
+        --text-1: #e6edf3;
+        --text-2: #94a3b8;
+        --text-3: #64748b;
+        --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "PingFang SC", "Noto Sans SC", sans-serif;
+        --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+        /* ── Radii & Motion ── */
+        --r-xs: 4px;
+        --r-sm: 6px;
+        --r-md: 8px;
+        --r-lg: 12px;
+        --ease-out: cubic-bezier(0.2, 0, 0, 1);
+        --t-fast: 110ms;
+        --t-med: 180ms;
+
+        /* ── Shadows (Layered Ambient + Key) ── */
+        --shadow-pill: 0 4px 14px rgba(0, 0, 0, 0.48), 0 1px 2px rgba(0, 0, 0, 0.6);
+        --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.72), 0 4px 16px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08);
+        --shadow-window: 0 32px 96px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.11);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        background: var(--bg-void);
+        color: var(--text-1);
+        font-family: var(--font-sans);
+        font-size: 13px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+        min-height: 100vh;
+      }
+
+      /* ── Top Presentation Switcher Bar (Not part of Studio Window) ── */
+      .deck-bar {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        height: 52px;
+        padding: 0 24px;
+        background: rgba(7, 10, 16, 0.88);
+        backdrop-filter: blur(16px);
+        border-bottom: 1px solid var(--border-hairline);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .deck-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .deck-badge {
+        font-size: 10.5px;
+        font-weight: 600;
+        color: var(--amber-bright);
+        background: var(--amber-soft);
+        border: 1px solid rgba(245, 158, 11, 0.35);
+        padding: 2px 8px;
+        border-radius: 999px;
+        letter-spacing: 0.04em;
+      }
+
+      .deck-tabs {
+        display: flex;
+        gap: 4px;
+        background: var(--bg-panel);
+        padding: 3px;
+        border-radius: var(--r-md);
+        border: 1px solid var(--border-hairline);
+        box-shadow: var(--rim-inset);
+      }
+
+      .deck-tab {
+        border: none;
+        background: transparent;
+        color: var(--text-2);
+        font-size: 12px;
+        font-weight: 600;
+        padding: 6px 14px;
+        border-radius: var(--r-sm);
+        cursor: pointer;
+        transition: all var(--t-fast) var(--ease-out);
+      }
+
+      .deck-tab:hover {
+        color: var(--text-1);
+      }
+
+      .deck-tab.active {
+        background: var(--bg-widget-hover);
+        color: var(--amber-bright);
+        box-shadow: var(--rim-top), 0 1px 4px rgba(0, 0, 0, 0.4);
+      }
+
+      .deck-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .deck-btn {
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-card);
+        color: var(--text-1);
+        font-size: 11.5px;
+        font-weight: 600;
+        padding: 5px 11px;
+        border-radius: var(--r-sm);
+        cursor: pointer;
+        box-shadow: var(--rim-top);
+        transition: all var(--t-fast) var(--ease-out);
+      }
+
+      .deck-btn:hover {
+        background: var(--bg-widget-hover);
+        border-color: var(--border-strong);
+      }
+
+      .deck-btn.primary {
+        background: linear-gradient(135deg, var(--amber), var(--copper));
+        color: #070a10;
+        border-color: rgba(253, 230, 138, 0.45);
+      }
+
+      .view-section {
+        display: none;
+      }
+
+      .view-section.active {
+        display: block;
+      }
+
+      /* ═══════════════════════════════════════════════════════════════
+         VIEW 1: INTERACTIVE WORKBENCH PROTOTYPE (1440×900 STUDIO FRAME)
+         ═══════════════════════════════════════════════════════════════ */
+      .stage-wrap {
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        background: radial-gradient(ellipse 75% 45% at 50% 0%, rgba(245, 158, 11, 0.08), transparent 65%),
+          radial-gradient(ellipse 55% 40% at 85% 90%, rgba(56, 189, 248, 0.06), transparent 60%),
+          var(--bg-void);
+      }
+
+      .studio-window {
+        width: min(1400px, 100%);
+        height: 820px;
+        background: var(--bg-canvas);
+        border-radius: var(--r-lg);
+        overflow: hidden;
+        box-shadow: var(--shadow-window);
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        user-select: none;
+      }
+
+      /* macOS Title Bar (28px) */
+      .mac-titlebar {
+        height: 28px;
+        background: #090d16;
+        border-bottom: 1px solid var(--border-hairline);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 12px;
+        flex-shrink: 0;
+      }
+
+      .traffic-lights {
+        display: flex;
+        gap: 7px;
+      }
+
+      .tl {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+      }
+      .tl.red { background: #ff5f57; box-shadow: inset 0 0 0 0.5px rgba(0,0,0,0.3); }
+      .tl.yel { background: #febc2e; box-shadow: inset 0 0 0 0.5px rgba(0,0,0,0.3); }
+      .tl.grn { background: #28c840; box-shadow: inset 0 0 0 0.5px rgba(0,0,0,0.3); }
+
+      .mac-title {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--text-2);
+        letter-spacing: 0.01em;
+      }
+
+      .mac-meta {
+        font-size: 10.5px;
+        color: var(--text-3);
+        font-family: var(--font-mono);
+      }
+
+      /* ① Top Quick Toolbar (34px) */
+      .studio-toolbar {
+        height: 36px;
+        background: var(--bg-panel);
+        border-bottom: 1px solid var(--border-hairline);
+        box-shadow: var(--rim-top);
+        padding: 0 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+
+      .tb-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .tb-sep {
+        width: 1px;
+        height: 18px;
+        background: var(--border-hairline);
+        margin: 0 4px;
+      }
+
+      .tb-btn {
+        height: 24px;
+        padding: 0 9px;
+        border-radius: var(--r-xs);
+        border: 1px solid var(--border-hairline);
+        background: var(--bg-widget);
+        color: var(--text-1);
+        font-size: 11.5px;
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        cursor: pointer;
+        box-shadow: var(--rim-top);
+        transition: all var(--t-fast) var(--ease-out);
+      }
+
+      .tb-btn:hover {
+        background: var(--bg-widget-hover);
+        border-color: var(--border-subtle);
+      }
+
+      .tb-btn.accent {
+        background: linear-gradient(180deg, rgba(245, 158, 11, 0.22), rgba(234, 88, 12, 0.16));
+        border-color: rgba(245, 158, 11, 0.45);
+        color: var(--amber-bright);
+      }
+
+      .tb-btn .kbd {
+        font-size: 10px;
+        color: var(--text-3);
+        font-family: var(--font-mono);
+      }
+
+      /* Segmented Control */
+      .segmented {
+        display: inline-flex;
+        background: var(--bg-canvas);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--r-xs);
+        padding: 2px;
+        box-shadow: var(--rim-inset);
+      }
+
+      .seg-btn {
+        height: 20px;
+        padding: 0 9px;
+        border: none;
+        background: transparent;
+        color: var(--text-2);
+        font-size: 11px;
+        font-weight: 600;
+        border-radius: 3px;
+        cursor: pointer;
+        transition: all var(--t-fast) var(--ease-out);
+      }
+
+      .seg-btn:hover {
+        color: var(--text-1);
+      }
+
+      .seg-btn.active {
+        background: var(--bg-widget-hover);
+        color: var(--amber-bright);
+        box-shadow: var(--rim-top), 0 1px 2px rgba(0, 0, 0, 0.4);
+      }
+
+      .seg-btn.active.cyan {
+        color: var(--cyan);
+      }
+
+      /* Main 3-Pane Body */
+      .studio-body {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        position: relative;
+      }
+
+      /* Resizable Splitter with Magnetic Snap */
+      .splitter {
+        width: 5px;
+        background: transparent;
+        cursor: col-resize;
+        position: relative;
+        z-index: 15;
+        flex-shrink: 0;
+        margin: 0 -2px;
+      }
+
+      .splitter::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 2px;
+        width: 1px;
+        background: var(--border-hairline);
+        transition: all var(--t-fast) var(--ease-out);
+      }
+
+      .splitter:hover::after,
+      .splitter.dragging::after {
+        width: 2px;
+        left: 1.5px;
+        background: var(--amber);
+        box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+      }
+
+      .snap-toast {
+        position: absolute;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 30;
+        background: rgba(12, 17, 27, 0.94);
+        border: 1px solid var(--border-amber);
+        color: var(--amber-bright);
+        font-size: 11px;
+        font-family: var(--font-mono);
+        padding: 3px 10px;
+        border-radius: 999px;
+        box-shadow: var(--shadow-pill);
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 140ms ease;
+      }
+
+      .snap-toast.show {
+        opacity: 1;
+      }
+
+      /* ② Left Scene Outliner (256px default, 200..360px) */
+      .outliner {
+        width: 256px;
+        min-width: 200px;
+        max-width: 360px;
+        background: var(--bg-panel);
+        display: flex;
+        flex-direction: column;
+        flex-shrink: 0;
+      }
+
+      .panel-head {
+        height: 32px;
+        padding: 0 10px;
+        border-bottom: 1px solid var(--border-hairline);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: var(--text-2);
+        text-transform: uppercase;
+      }
+
+      .outliner-search {
+        padding: 8px 8px 6px;
+      }
+
+      .search-input {
+        width: 100%;
+        height: 26px;
+        background: var(--bg-canvas);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--r-xs);
+        padding: 0 8px;
+        color: var(--text-1);
+        font-size: 11.5px;
+        outline: none;
+        box-shadow: var(--rim-inset);
+        transition: border-color var(--t-fast) var(--ease-out);
+      }
+
+      .search-input:focus {
+        border-color: var(--border-amber);
+      }
+
+      .tree-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 2px 6px 8px;
+      }
+
+      .tree-row {
+        height: 26px;
+        padding: 0 8px;
+        border-radius: var(--r-xs);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        cursor: pointer;
+        font-size: 12px;
+        color: var(--text-2);
+        position: relative;
+        transition: background var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+      }
+
+      .tree-row:hover {
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--text-1);
+      }
+
+      .tree-row.selected {
+        background: linear-gradient(90deg, rgba(245, 158, 11, 0.16), rgba(245, 158, 11, 0.05));
+        color: var(--text-1);
+        font-weight: 600;
+      }
+
+      .tree-row.selected::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 4px;
+        bottom: 4px;
+        width: 2.5px;
+        border-radius: 2px;
+        background: var(--amber);
+        box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
+      }
+
+      .tree-left {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+
+      .tree-ico {
+        font-size: 11px;
+        width: 14px;
+        text-align: center;
+        flex-shrink: 0;
+      }
+
+      .tree-ico.root { color: var(--amber); }
+      .tree-ico.mesh { color: var(--text-2); }
+      .tree-ico.joint { color: var(--cyan); }
+      .tree-ico.light { color: var(--amber-bright); }
+
+      .tree-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .tree-eye {
+        width: 20px;
+        height: 20px;
+        border: none;
+        background: transparent;
+        color: var(--text-3);
+        cursor: pointer;
+        border-radius: 3px;
+        font-size: 11px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .tree-eye:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text-1);
+      }
+
+      .tree-row.hidden-node .tree-name {
+        opacity: 0.42;
+        text-decoration: line-through;
+      }
+
+      /* ③ Central 3D Viewport */
+      .viewport-pane {
+        flex: 1;
+        min-width: 360px;
+        position: relative;
+        background: radial-gradient(circle at 50% 42%, #131c2e 0%, #070a10 72%);
+        overflow: hidden;
+      }
+
+      #studio-canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        cursor: grab;
+      }
+
+      #studio-canvas:active {
+        cursor: grabbing;
+      }
+
+      /* Floating Viewport Overlays */
+      .vp-pill {
+        position: absolute;
+        background: rgba(10, 14, 23, 0.76);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid var(--border-subtle);
+        box-shadow: var(--rim-top), var(--shadow-pill);
+        border-radius: var(--r-md);
+        font-size: 11px;
+        font-family: var(--font-mono);
+        color: var(--text-2);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 10px;
+      }
+
+      .vp-tl {
+        top: 12px;
+        left: 12px;
+      }
+
+      .vp-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--ok);
+        box-shadow: 0 0 8px var(--ok);
+      }
+
+      .vp-tr {
+        top: 12px;
+        right: 12px;
+        padding: 3px;
+        gap: 2px;
+      }
+
+      .vp-cam-btn {
+        border: none;
+        background: transparent;
+        color: var(--text-2);
+        font-size: 10.5px;
+        font-weight: 600;
+        font-family: var(--font-mono);
+        padding: 3px 7px;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+
+      .vp-cam-btn:hover {
+        color: var(--text-1);
+        background: rgba(255, 255, 255, 0.06);
+      }
+
+      .vp-cam-btn.active {
+        background: var(--amber-soft);
+        color: var(--amber-bright);
+      }
+
+      .vp-bl {
+        bottom: 12px;
+        left: 12px;
+        border-color: rgba(56, 189, 248, 0.32);
+      }
+
+      .vp-bl .pick-tag {
+        color: var(--cyan);
+        font-weight: 700;
+      }
+
+      /* Drag-and-Drop Overlay */
+      .drop-overlay {
+        position: absolute;
+        inset: 14px;
+        border-radius: var(--r-lg);
+        border: 2px dashed var(--amber);
+        background: rgba(12, 17, 27, 0.84);
+        backdrop-filter: blur(8px);
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        z-index: 25;
+      }
+
+      .drop-overlay.show {
+        display: flex;
+      }
+
+      .drop-overlay h3 {
+        font-size: 16px;
+        color: var(--amber-bright);
+      }
+
+      .drop-overlay p {
+        font-size: 12px;
+        color: var(--text-2);
+        font-family: var(--font-mono);
+      }
+
+      /* ④ Right Contextual Inspector (308px default, 260..400px) */
+      .inspector {
+        width: 308px;
+        min-width: 260px;
+        max-width: 400px;
+        background: var(--bg-panel);
+        display: flex;
+        flex-direction: column;
+        flex-shrink: 0;
+      }
+
+      .insp-tabs {
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--border-hairline);
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px;
+        background: #0a0e18;
+      }
+
+      .insp-tab {
+        height: 26px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--text-2);
+        font-size: 11.5px;
+        font-weight: 600;
+        border-radius: var(--r-xs);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        transition: all var(--t-fast) var(--ease-out);
+      }
+
+      .insp-tab:hover {
+        color: var(--text-1);
+        background: rgba(255, 255, 255, 0.04);
+      }
+
+      .insp-tab.active {
+        background: var(--bg-widget);
+        color: var(--amber-bright);
+        border-color: var(--border-subtle);
+        box-shadow: var(--rim-top);
+      }
+
+      .insp-badge {
+        font-size: 9.5px;
+        font-family: var(--font-mono);
+        background: var(--cyan-soft);
+        color: var(--cyan);
+        padding: 0 5px;
+        border-radius: 999px;
+      }
+
+      .insp-scroll {
+        flex: 1;
+        overflow-y: auto;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .insp-pane {
+        display: none;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .insp-pane.active {
+        display: flex;
+      }
+
+      /* Section Card */
+      .s-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--r-sm);
+        box-shadow: var(--rim-top);
+        overflow: hidden;
+      }
+
+      .s-card-head {
+        height: 28px;
+        padding: 0 10px;
+        background: rgba(255, 255, 255, 0.02);
+        border-bottom: 1px solid var(--border-hairline);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--text-1);
+      }
+
+      .s-card-body {
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      /* Vec3 Axis Row (X=Red, Y=Green, Z=Blue) */
+      .vec3-row {
+        display: grid;
+        grid-template-columns: 58px 1fr 1fr 1fr;
+        gap: 5px;
+        align-items: center;
+      }
+
+      .vec3-lbl {
+        font-size: 11.5px;
+        color: var(--text-2);
+      }
+
+      .axis-box {
+        height: 24px;
+        background: var(--bg-canvas);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--r-xs);
+        display: flex;
+        align-items: center;
+        overflow: hidden;
+        box-shadow: var(--rim-inset);
+      }
+
+      .axis-tag {
+        width: 16px;
+        height: 100%;
+        font-size: 10px;
+        font-weight: 800;
+        font-family: var(--font-mono);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        flex-shrink: 0;
+      }
+
+      .axis-tag.x { background: rgba(239, 68, 68, 0.78); }
+      .axis-tag.y { background: rgba(34, 197, 94, 0.78); }
+      .axis-tag.z { background: rgba(59, 130, 246, 0.78); }
+
+      .axis-val {
+        flex: 1;
+        text-align: right;
+        padding: 0 5px;
+        font-size: 11px;
+        font-family: var(--font-mono);
+        color: var(--text-1);
+      }
+
+      /* Slider Row */
+      .prop-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 11.5px;
+        color: var(--text-2);
+      }
+
+      .prop-row input[type="range"] {
+        flex: 1;
+        accent-color: var(--amber);
+        height: 4px;
+        cursor: pointer;
+      }
+
+      .prop-row input[type="range"].cyan-slider {
+        accent-color: var(--cyan);
+      }
+
+      .prop-num {
+        width: 44px;
+        text-align: right;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--text-1);
+      }
+
+      .color-swatch {
+        width: 46px;
+        height: 22px;
+        border-radius: var(--r-xs);
+        background: linear-gradient(135deg, #fde68a, #f59e0b 55%, #b45309);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      }
+
+      /* ⑤ Bottom Status Bar (24px) */
+      .status-bar {
+        height: 24px;
+        background: #090d16;
+        border-top: 1px solid var(--border-hairline);
+        padding: 0 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 10.5px;
+        font-family: var(--font-mono);
+        color: var(--text-3);
+        flex-shrink: 0;
+      }
+
+      .status-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--text-2);
+      }
+
+      /* Settings Modal Overlay */
+      .studio-modal-bg {
+        position: absolute;
+        inset: 0;
+        background: rgba(4, 6, 12, 0.65);
+        backdrop-filter: blur(6px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 40;
+      }
+
+      .studio-modal-bg.show {
+        display: flex;
+      }
+
+      .studio-modal {
+        width: 360px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--r-lg);
+        box-shadow: var(--shadow-modal);
+        overflow: hidden;
+      }
+
+      .studio-modal-head {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border-hairline);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-weight: 700;
+        font-size: 13px;
+      }
+
+      .studio-modal-body {
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .radio-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 9px 12px;
+        border-radius: var(--r-sm);
+        border: 1px solid var(--border-hairline);
+        background: var(--bg-panel);
+        cursor: pointer;
+      }
+
+      .radio-card.active {
+        border-color: var(--border-amber);
+        background: var(--amber-soft);
+        color: var(--amber-bright);
+      }
+
+      /* ═══════════════════════════════════════════════════════════════
+         VIEW 2: DESIGN SYSTEM & AGENCY REDLINE SPECIFICATION SHEET
+         ═══════════════════════════════════════════════════════════════ */
+      .spec-sheet {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 36px 28px 64px;
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+      }
+
+      .spec-hero {
+        background: linear-gradient(135deg, rgba(245, 158, 11, 0.11), rgba(15, 22, 36, 0.94));
+        border: 1px solid rgba(245, 158, 11, 0.32);
+        border-radius: var(--r-lg);
+        padding: 28px 32px;
+        box-shadow: var(--rim-top-bright);
+      }
+
+      .spec-eyebrow {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        color: var(--amber);
+        margin-bottom: 8px;
+      }
+
+      .spec-hero h1 {
+        font-size: 28px;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        margin-bottom: 8px;
+      }
+
+      .spec-hero p {
+        color: var(--text-2);
+        font-size: 14px;
+        max-width: 820px;
+      }
+
+      .spec-block {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--r-lg);
+        padding: 24px 26px;
+        box-shadow: var(--rim-top);
+      }
+
+      .spec-block h2 {
+        font-size: 17px;
+        font-weight: 750;
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .spec-block .sub {
+        font-size: 12.5px;
+        color: var(--text-2);
+        margin-bottom: 18px;
+      }
+
+      .swatch-grid {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 12px;
+      }
+
+      .swatch-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--r-sm);
+        overflow: hidden;
+      }
+
+      .swatch-top {
+        height: 54px;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .swatch-info {
+        padding: 8px 10px;
+      }
+
+      .swatch-name {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--text-1);
+      }
+
+      .swatch-hex {
+        font-size: 10.5px;
+        font-family: var(--font-mono);
+        color: var(--text-3);
+      }
+
+      .spec-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 18px;
+      }
+
+      .spec-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+      }
+
+      .principle-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--r-md);
+        padding: 16px 18px;
+        box-shadow: var(--rim-top);
+      }
+
+      .principle-card h3 {
+        font-size: 13.5px;
+        color: var(--amber-bright);
+        margin-bottom: 6px;
+      }
+
+      .principle-card p {
+        font-size: 12px;
+        color: var(--text-2);
+        line-height: 1.6;
+      }
+
+      .spec-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+
+      .spec-table th,
+      .spec-table td {
+        text-align: left;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .spec-table th {
+        color: var(--text-2);
+        font-weight: 600;
+        background: rgba(255, 255, 255, 0.02);
+      }
+
+      .spec-table code {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--amber-bright);
+        background: rgba(245, 158, 11, 0.1);
+        padding: 2px 5px;
+        border-radius: 3px;
+      }
+
+      /* Print / PDF Export Styles */
+      @media print {
+        @page {
+          size: A4 landscape;
+          margin: 10mm;
+        }
+        body {
+          background: #070a10 !important;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+        .deck-bar {
+          display: none !important;
+        }
+        .view-section {
+          display: block !important;
+        }
+        .stage-wrap {
+          padding: 0 !important;
+          page-break-after: always;
+        }
+        .studio-window {
+          width: 100% !important;
+          height: 640px !important;
+          box-shadow: none !important;
+          border: 1px solid rgba(255, 255, 255, 0.15) !important;
+        }
+        .spec-block {
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Presentation Header Bar -->
+    <header class="deck-bar">
+      <div class="deck-brand">
+        <span style="color: #f8fafc">Mo</span><span style="color: #f59e0b">jing</span>
+        <span style="color: var(--text-2); font-weight: 500">Studio UI Design Deliverable</span>
+        <span class="deck-badge">v2.0 · SPEC &amp; PROTOTYPE</span>
+      </div>
+
+      <div class="deck-tabs">
+        <button class="deck-tab active" data-view="view-prototype">Interactive Prototype (1440×900)</button>
+        <button class="deck-tab" data-view="view-spec">Design System &amp; Redline Spec</button>
+      </div>
+
+      <div class="deck-actions">
+        <button class="deck-btn" id="btn-toggle-drop">Preview Drop Zone</button>
+        <button class="deck-btn" id="btn-toggle-settings">Settings (⌘,)</button>
+        <button class="deck-btn" id="btn-lang">中文 / EN</button>
+        <button class="deck-btn primary" onclick="window.print()">Export PDF</button>
+      </div>
+    </header>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         VIEW 1: INTERACTIVE WORKBENCH PROTOTYPE
+         ═══════════════════════════════════════════════════════════ -->
+    <section id="view-prototype" class="view-section active">
+      <div class="stage-wrap">
+        <div class="studio-window" id="studio-window">
+          <div class="snap-toast" id="snap-toast">Magnetic Snap: 256px</div>
+
+          <!-- macOS Window Chrome -->
+          <div class="mac-titlebar">
+            <div class="traffic-lights">
+              <span class="tl red"></span>
+              <span class="tl yel"></span>
+              <span class="tl grn"></span>
+            </div>
+            <div class="mac-title" data-t="winTitle">Mojing Studio（墨经）— 3D 渲染与仿真工作台</div>
+            <div class="mac-meta">Metal · Reverse-Z · wgpu 31</div>
+          </div>
+
+          <!-- ① Top Quick Toolbar (36px) -->
+          <div class="studio-toolbar">
+            <div class="tb-group">
+              <button class="tb-btn accent" id="tb-open">
+                <span>📂</span> <span data-t="openAsset">打开资产</span> <span class="kbd">⌘O</span>
+              </button>
+              <button class="tb-btn" id="tb-reset">
+                <span>↺</span> <span data-t="resetScene">重置场景</span>
+              </button>
+              <span class="tb-sep"></span>
+              <div class="segmented" id="seg-cam">
+                <button class="seg-btn active" data-cam="orbit">Orbit</button>
+                <button class="seg-btn" data-cam="fly">Fly</button>
+              </div>
+              <div class="segmented" id="seg-pick">
+                <button class="seg-btn active cyan" data-pick="gpu">GPU O(1)</button>
+                <button class="seg-btn" data-pick="bvh">CPU BVH</button>
+              </div>
+            </div>
+
+            <div class="tb-group">
+              <button class="tb-btn" id="tb-export">
+                <span>📷</span> <span data-t="exportPng">导出 PNG</span> <span class="kbd">⌘E</span>
+              </button>
+              <button class="tb-btn" id="tb-settings">
+                <span>⚙</span> <span data-t="settings">设置</span> <span class="kbd">⌘,</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Main 3-Pane Workspace -->
+          <div class="studio-body">
+            <!-- ② Left Scene Outliner -->
+            <aside class="outliner" id="pane-outliner">
+              <div class="panel-head">
+                <span data-t="outliner">场景大纲</span>
+                <span style="font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">7 nodes</span>
+              </div>
+              <div class="outliner-search">
+                <input class="search-input" id="tree-filter" placeholder="过滤节点 / Filter nodes…" />
+              </div>
+              <div class="tree-list" id="tree-list">
+                <div class="tree-row" data-node="root">
+                  <div class="tree-left"><span class="tree-ico root">▾ ◇</span><span class="tree-name">Scene Root</span></div>
+                  <button class="tree-eye" title="Toggle visibility">👁</button>
+                </div>
+                <div class="tree-row selected" data-node="hero" style="padding-left: 20px">
+                  <div class="tree-left"><span class="tree-ico mesh">▣</span><span class="tree-name">Hero Gold Sphere</span></div>
+                  <button class="tree-eye" title="Toggle visibility">👁</button>
+                </div>
+                <div class="tree-row" data-node="ground" style="padding-left: 20px">
+                  <div class="tree-left"><span class="tree-ico mesh">▣</span><span class="tree-name">Studio Ground (Double-Sided)</span></div>
+                  <button class="tree-eye" title="Toggle visibility">👁</button>
+                </div>
+                <div class="tree-row" data-node="sun" style="padding-left: 20px">
+                  <div class="tree-left"><span class="tree-ico light">☀</span><span class="tree-name">Key Directional Sun</span></div>
+                  <button class="tree-eye" title="Toggle visibility">👁</button>
+                </div>
+                <div class="tree-row" data-node="robot" style="padding-left: 20px">
+                  <div class="tree-left"><span class="tree-ico root">▾ ◇</span><span class="tree-name">Franka_Panda.urdf</span></div>
+                  <button class="tree-eye" title="Toggle visibility">👁</button>
+                </div>
+                <div class="tree-row" data-node="joint1" style="padding-left: 36px">
+                  <div class="tree-left"><span class="tree-ico joint">⚙</span><span class="tree-name">panda_joint1 (revolute)</span></div>
+                  <button class="tree-eye" title="Toggle visibility">👁</button>
+                </div>
+                <div class="tree-row" data-node="link1" style="padding-left: 52px">
+                  <div class="tree-left"><span class="tree-ico mesh">▣</span><span class="tree-name">panda_link1.stl</span></div>
+                  <button class="tree-eye" title="Toggle visibility">👁</button>
+                </div>
+              </div>
+            </aside>
+
+            <div class="splitter" id="split-left" title="Drag to resize (magnetic snap at 240 / 256 / 280px)"></div>
+
+            <!-- ③ Central 3D Viewport -->
+            <main class="viewport-pane" id="pane-viewport">
+              <canvas id="studio-canvas"></canvas>
+
+              <!-- Top-Left Performance Pill -->
+              <div class="vp-pill vp-tl">
+                <span class="vp-dot"></span>
+                <span>Metal · 60.0 FPS · 14 draws · 836×732</span>
+              </div>
+
+              <!-- Top-Right Camera Preset Bar -->
+              <div class="vp-pill vp-tr">
+                <button class="vp-cam-btn active">Persp</button>
+                <button class="vp-cam-btn">Top</button>
+                <button class="vp-cam-btn">Front</button>
+                <button class="vp-cam-btn">Right</button>
+                <button class="vp-cam-btn" title="Focus Selected (F)">⌖ F</button>
+              </div>
+
+              <!-- Bottom-Left Dual-Track Picking Telemetry -->
+              <div class="vp-pill vp-bl" id="pick-pill">
+                <span class="pick-tag" id="pick-mode-tag">GPU O(1)</span>
+                <span id="pick-hit-text">Hit: Hero Gold Sphere · dist 5.84m · (0.14, 0.36, 0.89) · 0.18ms</span>
+              </div>
+
+              <!-- Drag & Drop Overlay -->
+              <div class="drop-overlay" id="drop-overlay">
+                <div style="font-size: 32px">📦</div>
+                <h3 data-t="dropTitle">释放以导入 3D 资产或 HDR 环境</h3>
+                <p>Supported: .glb (glTF 2.0) · .hdr (Radiance IBL) · .urdf (Robot + .stl)</p>
+              </div>
+            </main>
+
+            <div class="splitter" id="split-right" title="Drag to resize (magnetic snap at 288 / 308 / 340px)"></div>
+
+            <!-- ④ Right Contextual Inspector -->
+            <aside class="inspector" id="pane-inspector">
+              <div class="insp-tabs">
+                <button class="insp-tab active" data-insp="insp-object" data-t="tabObject">对象</button>
+                <button class="insp-tab" data-insp="insp-robot">
+                  <span data-t="tabRobot">关节</span><span class="insp-badge">4</span>
+                </button>
+                <button class="insp-tab" data-insp="insp-render" data-t="tabRender">渲染</button>
+              </div>
+
+              <div class="insp-scroll">
+                <!-- Tab 1: Object Transform + PBR -->
+                <div class="insp-pane active" id="insp-object">
+                  <div class="s-card">
+                    <div class="s-card-head">
+                      <span id="insp-node-name">Hero Gold Sphere</span>
+                      <span style="font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">ID 0x80000002</span>
+                    </div>
+                    <div class="s-card-body">
+                      <div class="vec3-row">
+                        <span class="vec3-lbl" data-t="pos">位置</span>
+                        <div class="axis-box"><span class="axis-tag x">X</span><span class="axis-val">0.00</span></div>
+                        <div class="axis-box"><span class="axis-tag y">Y</span><span class="axis-val">0.20</span></div>
+                        <div class="axis-box"><span class="axis-tag z">Z</span><span class="axis-val">0.00</span></div>
+                      </div>
+                      <div class="vec3-row">
+                        <span class="vec3-lbl" data-t="rot">旋转°</span>
+                        <div class="axis-box"><span class="axis-tag x">X</span><span class="axis-val">0.0</span></div>
+                        <div class="axis-box"><span class="axis-tag y">Y</span><span class="axis-val">24.5</span></div>
+                        <div class="axis-box"><span class="axis-tag z">Z</span><span class="axis-val">0.0</span></div>
+                      </div>
+                      <div class="vec3-row">
+                        <span class="vec3-lbl" data-t="scl">缩放</span>
+                        <div class="axis-box"><span class="axis-tag x">X</span><span class="axis-val">1.00</span></div>
+                        <div class="axis-box"><span class="axis-tag y">Y</span><span class="axis-val">1.00</span></div>
+                        <div class="axis-box"><span class="axis-tag z">Z</span><span class="axis-val">1.00</span></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="s-card">
+                    <div class="s-card-head">
+                      <span data-t="pbrMat">PBR 物理材质</span>
+                      <span style="font-size: 10px; color: var(--amber)">Cook-Torrance</span>
+                    </div>
+                    <div class="s-card-body">
+                      <div class="prop-row">
+                        <span data-t="baseColor">基础色</span>
+                        <span class="color-swatch"></span>
+                      </div>
+                      <div class="prop-row">
+                        <span data-t="metallic">金属度</span>
+                        <input type="range" min="0" max="1" step="0.01" value="0.92" id="sl-metal" />
+                        <span class="prop-num" id="val-metal">0.92</span>
+                      </div>
+                      <div class="prop-row">
+                        <span data-t="roughness">粗糙度</span>
+                        <input type="range" min="0.04" max="1" step="0.01" value="0.18" id="sl-rough" />
+                        <span class="prop-num" id="val-rough">0.18</span>
+                      </div>
+                      <div class="prop-row">
+                        <span data-t="emissive">自发光</span>
+                        <input type="range" min="0" max="5" step="0.05" value="0.35" id="sl-emis" />
+                        <span class="prop-num" id="val-emis">0.35</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Tab 2: URDF Robot Joints -->
+                <div class="insp-pane" id="insp-robot">
+                  <div class="s-card">
+                    <div class="s-card-head">
+                      <span>Franka_Panda.urdf</span>
+                      <button class="tb-btn" style="height: 20px; font-size: 10px" id="btn-reset-pose">Reset Pose</button>
+                    </div>
+                    <div class="s-card-body">
+                      <div class="prop-row">
+                        <span style="color: var(--cyan); font-family: var(--font-mono)">joint_1</span>
+                        <input type="range" class="cyan-slider" min="-2.9" max="2.9" step="0.01" value="0.42" />
+                        <span class="prop-num">0.42</span>
+                      </div>
+                      <div class="prop-row">
+                        <span style="color: var(--cyan); font-family: var(--font-mono)">joint_2</span>
+                        <input type="range" class="cyan-slider" min="-1.76" max="1.76" step="0.01" value="-0.35" />
+                        <span class="prop-num">-0.35</span>
+                      </div>
+                      <div class="prop-row">
+                        <span style="color: var(--cyan); font-family: var(--font-mono)">joint_3</span>
+                        <input type="range" class="cyan-slider" min="-2.9" max="2.9" step="0.01" value="0.80" />
+                        <span class="prop-num">0.80</span>
+                      </div>
+                      <div class="prop-row">
+                        <span style="color: var(--cyan); font-family: var(--font-mono)">gripper</span>
+                        <input type="range" class="cyan-slider" min="0" max="0.08" step="0.002" value="0.04" />
+                        <span class="prop-num">0.04m</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Tab 3: HDR Render Graph & Environment -->
+                <div class="insp-pane" id="insp-render">
+                  <div class="s-card">
+                    <div class="s-card-head">
+                      <span data-t="hdrEnv">HDR 环境与天空盒</span>
+                    </div>
+                    <div class="s-card-body">
+                      <div class="prop-row">
+                        <span>Background</span>
+                        <div class="segmented">
+                          <button class="seg-btn active">HDR Skybox</button>
+                          <button class="seg-btn">Solid</button>
+                        </div>
+                      </div>
+                      <div class="prop-row">
+                        <span>Env Intensity</span>
+                        <input type="range" min="0" max="2.5" step="0.05" value="1.10" />
+                        <span class="prop-num">1.10</span>
+                      </div>
+                      <div class="prop-row">
+                        <span>Skybox Blur</span>
+                        <input type="range" min="0" max="1" step="0.05" value="0.30" />
+                        <span class="prop-num">0.30</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="s-card">
+                    <div class="s-card-head">
+                      <span data-t="hdrPost">阴影、MSAA 与后处理</span>
+                    </div>
+                    <div class="s-card-body">
+                      <div class="prop-row">
+                        <span>Tone Map</span>
+                        <div class="segmented">
+                          <button class="seg-btn active">ACES</button>
+                          <button class="seg-btn">AgX</button>
+                          <button class="seg-btn">None</button>
+                        </div>
+                      </div>
+                      <div class="prop-row">
+                        <span>Exposure</span>
+                        <input type="range" min="0.2" max="2.5" step="0.05" value="1.00" />
+                        <span class="prop-num">1.00</span>
+                      </div>
+                      <div class="prop-row">
+                        <span>Karis Bloom</span>
+                        <input type="range" min="0" max="1.5" step="0.05" value="0.35" />
+                        <span class="prop-num">0.35</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+
+          <!-- ⑤ Bottom Status Bar (24px) -->
+          <div class="status-bar">
+            <div class="status-left">
+              <span style="color: var(--ok)">●</span>
+              <span id="status-msg">Ready · System CJK font loaded (Hiragino Sans GB) · Drag .glb / .hdr / .urdf to inspect</span>
+            </div>
+            <div>Selected: 1 · F Focus · H Hide · ⌘O Open · ⌘, Settings</div>
+          </div>
+
+          <!-- Unified Settings Modal -->
+          <div class="studio-modal-bg" id="studio-modal">
+            <div class="studio-modal">
+              <div class="studio-modal-head">
+                <span data-t="settingsTitle">偏好设置 · Settings</span>
+                <button class="tb-btn" id="btn-close-modal" style="height: 22px">✕</button>
+              </div>
+              <div class="studio-modal-body">
+                <div style="font-size: 12px; font-weight: 700">Display Language / 界面语言</div>
+                <div class="radio-card active" data-set-lang="zh">
+                  <span>简体中文 (Simplified Chinese)</span><span>●</span>
+                </div>
+                <div class="radio-card" data-set-lang="en">
+                  <span>English</span><span>○</span>
+                </div>
+                <div style="font-size: 11px; color: var(--text-3); border-top: 1px solid var(--border-hairline); padding-top: 10px">
+                  ✓ System CJK font loaded · Saved to ~/Library/Application Support/mojing/settings.toml
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         VIEW 2: AGENCY-GRADE DESIGN SYSTEM & REDLINE SPECIFICATION
+         ═══════════════════════════════════════════════════════════ -->
+    <section id="view-spec" class="view-section">
+      <div class="spec-sheet">
+        <div class="spec-hero">
+          <div class="spec-eyebrow">MOJING STUDIO · INDUSTRIAL UI SPECIFICATION v2.0</div>
+          <h1>精密光学暗场 × 工业级 3D 工作台设计系统</h1>
+          <p>
+            本规范对标 Apple Pro Apps、Linear、Rerun 与 Blender 4.x 的桌面工业美学，将《墨经》“暗室见光”的光学哲学转化为可工程落地的色彩阶梯、发丝线语法、高光微质感、磁性吸附交互与顶级设计师决策框架。
+          </p>
+        </div>
+
+        <!-- 1. Color & Elevation Ladder -->
+        <div class="spec-block">
+          <h2>01 · Surface Elevation &amp; Semantic Color System（4 级暗场阶梯与语义色）</h2>
+          <p class="sub">暗色界面绝不用纯黑 #000000 堆叠。通过 4 级黑曜石明度跃迁（L = 3% → 6% → 10% → 14%）+ 顶部 1px 内高光，自然构建出“机械铝金属”般的物理景深。</p>
+          <div class="swatch-grid">
+            <div class="swatch-card">
+              <div class="swatch-top" style="background: #070a10"></div>
+              <div class="swatch-info"><div class="swatch-name">L0 · Canvas</div><div class="swatch-hex">#070A10 · 视口底色</div></div>
+            </div>
+            <div class="swatch-card">
+              <div class="swatch-top" style="background: #0c111b"></div>
+              <div class="swatch-info"><div class="swatch-name">L1 · Panel</div><div class="swatch-hex">#0C111B · 侧栏/工具条</div></div>
+            </div>
+            <div class="swatch-card">
+              <div class="swatch-top" style="background: #121a2a; box-shadow: inset 0 1px 0 rgba(255,255,255,0.1)"></div>
+              <div class="swatch-info"><div class="swatch-name">L2 · Card</div><div class="swatch-hex">#121A2A · 折叠卡片</div></div>
+            </div>
+            <div class="swatch-card">
+              <div class="swatch-top" style="background: #172134; box-shadow: inset 0 1px 0 rgba(255,255,255,0.12)"></div>
+              <div class="swatch-info"><div class="swatch-name">L3 · Widget</div><div class="swatch-hex">#172134 · 控件/按钮</div></div>
+            </div>
+            <div class="swatch-card">
+              <div class="swatch-top" style="background: linear-gradient(135deg, #fde68a, #f59e0b, #ea580c)"></div>
+              <div class="swatch-info"><div class="swatch-name">Primary · Amber</div><div class="swatch-hex">#F59E0B → #EA580C</div></div>
+            </div>
+            <div class="swatch-card">
+              <div class="swatch-top" style="background: #38bdf8"></div>
+              <div class="swatch-info"><div class="swatch-name">Tech · Cyan</div><div class="swatch-hex">#38BDF8 · 拾取/关节</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Dimensions, Hairlines, Shadows & Highlights -->
+        <div class="spec-block">
+          <h2>02 · Dimensional Redlines, Stroke Grammar &amp; Lighting（尺寸、线条、阴影与高光参数）</h2>
+          <p class="sub">所有尺寸严格遵循 4px 基础栅格；所有悬浮层均采用“双层阴影（环境软影 + 近距接触影）+ 顶部 1px 镜面高光（Rim Light）”，模拟真实工业仪器的切边反光。</p>
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>设计维度</th>
+                <th>精确参数 Token</th>
+                <th>视觉与人机工程意图</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>工作区面板宽度</strong></td>
+                <td>左栏 <code>256px</code> <code>[200..360]</code> · 右栏 <code>308px</code> <code>[260..400]</code> · 视口 <code>≥ 65%</code></td>
+                <td>保证 1440px 屏幕下中央 3D 视口留出 <code>876px</code> 黄金观察区，且右栏能舒适容纳 3 列 RGB 坐标输入框。</td>
+              </tr>
+              <tr>
+                <td><strong>垂直条高度体系</strong></td>
+                <td>标题栏 <code>28px</code> · 工具栏 <code>36px</code> · 面板头 <code>32px</code> · 树行高 <code>26px</code> · 状态栏 <code>24px</code></td>
+                <td>符合 Fitts 定律的高效点击目标，同时将非视口垂直占用压缩至 <code>88px</code>（不到 900px 屏幕的 10%）。</td>
+              </tr>
+              <tr>
+                <td><strong>线条粗细语法</strong></td>
+                <td>结构分割线 <code>1px rgba(255,255,255,0.075)</code> · 控件焦框 <code>1.5px #F59E0B</code> · 选中指示条 <code>2.5px #F59E0B</code></td>
+                <td>用“发丝线”弱化网格噪声，只在焦点与选中态使用高饱和粗线，一眼锁定当前操作对象。</td>
+              </tr>
+              <tr>
+                <td><strong>顶部微高光（Machined Rim）</strong></td>
+                <td>卡片/按钮 <code>inset 0 1px 0 rgba(255,255,255,0.07)</code> · 凹槽输入框 <code>inset 0 1px 2px rgba(0,0,0,0.45)</code></td>
+                <td>“凸起控件受顶光、凹陷输入吃阴影”——不靠廉价渐变也能让暗色 UI 拥有精密硬件质感。</td>
+              </tr>
+              <tr>
+                <td><strong>分层阴影（Elevation Shadows）</strong></td>
+                <td>视口胶囊 <code>0 4px 14px rgba(0,0,0,0.48)</code> · 设置弹窗 <code>0 24px 64px rgba(0,0,0,0.72)</code></td>
+                <td>双层阴影 + <code>backdrop-filter: blur(12px)</code> 让悬浮 HUD 在明亮 PBR 模型前依然保持 AAA 级文字对比度。</td>
+              </tr>
+              <tr>
+                <td><strong>圆角层级（Nested Radii）</strong></td>
+                <td>内嵌控件 <code>4px</code> · 卡片/按钮 <code>6px</code> · 悬浮胶囊 <code>8px</code> · 窗口/弹窗 <code>12px</code></td>
+                <td>遵循同心圆角公式 <code>R_outer = R_inner + padding</code>，杜绝内外圆角不协调。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 3. Magnetic Snapping & Micro-Interactions -->
+        <div class="spec-block">
+          <h2>03 · Magnetic Snapping &amp; Micro-Interactions（磁性吸附、阻尼与微交互规范）</h2>
+          <p class="sub">顶级 3D 工具与普通工具的分水岭在于“手感”——拖拽、吸附、数值微调与防误触。</p>
+          <div class="spec-grid-3">
+            <div class="principle-card">
+              <h3>1. 面板分割线磁性吸附（Magnetic Snap）</h3>
+              <p>拖动左右分割线时，在 <code>±8px</code> 容差内自动吸附至预设档位（左栏 <code>240 / 256 / 280px</code>，右栏 <code>288 / 308 / 340px</code>），配合 <code>16px ResizeHysteresis</code> 抑制离屏 GPU 纹理抖动，松手瞬间精确提交。</p>
+            </div>
+            <div class="principle-card">
+              <h3>2. 数值拖拽三档精度（Scrubbing）</h3>
+              <p>所有 <code>Vec3</code> / 滑块支持直接横向拖拽数值：默认 <code>1×</code> 速度；按住 <code>Shift</code> 切换 <code>0.1×</code> 精密微调；按住 <code>Alt</code> 吸附整数/15° 步进；双击输入框或右键一键恢复默认值。</p>
+            </div>
+            <div class="principle-card">
+              <h3>3. 视口输入仲裁（Zero-Conflict）</h3>
+              <p>左键短按（位移 <code>&lt; 4px</code>）触发双轨拾取，超过阈值无缝转为 <code>OrbitController</code> 旋转；<code>Shift+拖拽</code> 或右键平移；<code>F</code> 键带指数阻尼（<code>damping=12</code>）平滑飞向选中物体。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Top Designer's Thinking Framework -->
+        <div class="spec-block">
+          <h2>04 · Top Designer's Thinking Framework（顶尖设计团队的核心思维）</h2>
+          <p class="sub">超越“能用”，打造让工程师、美术师与机器人开发者一打开就产生信赖感的专业工具。</p>
+          <div class="spec-grid-2">
+            <div class="principle-card">
+              <h3>① 视觉静音原则（Peripheral Calm, Focal Energy）</h3>
+              <p>UI 是画框，3D 场景才是画作。周围面板必须保持低饱和、低对比的“视觉静音”，把高饱和度色彩（琥珀金、电光青、RGB 轴色）严格留给“当前选中”、“活动关节”和“错误告警”这三类最高优先级信号。</p>
+            </div>
+            <div class="principle-card">
+              <h3>② 渐进式信息披露（Progressive Disclosure）</h3>
+              <p>不把 50 个渲染开关全摊在侧边栏。通过 <code>Object / Robot / Render</code> 三分段 Tab + 可折叠卡片，只有加载 URDF 时 <code>Robot</code> Tab 才亮起青色角标；只有选中 PBR 节点时才展开材质编辑器，极大降低认知负荷。</p>
+            </div>
+            <div class="principle-card">
+              <h3>③ 零延迟的确定性反馈（Tactile Determinism）</h3>
+              <p>任何交互都在 <code>&lt; 16ms</code>（1 帧内）给出视觉回馈：悬停分割线亮起琥珀金光晕、拖入文件瞬间弹出虚线遮罩、点击物体左下角立刻亮起 <code>0.18ms</code> 拾取遥测，让用户感受到底层 Rust + GPU 引擎的极致速度。</p>
+            </div>
+            <div class="principle-card">
+              <h3>④ 字体与数据排版的“精密仪器感”</h3>
+              <p>所有会动态变化的数字（FPS、距离、XYZ 坐标、关节弧度）强制右对齐等宽字体（<code>tabular-nums</code>），杜绝数字宽窄变化导致的整行抖动；中英文混排通过系统 CJK Fallback 保持统一字重与基线高度。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <script>
+      // ── View Switching (Prototype vs Design System Spec) ──
+      document.querySelectorAll('.deck-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.deck-tab').forEach((b) => b.classList.remove('active'));
+          document.querySelectorAll('.view-section').forEach((s) => s.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById(btn.dataset.view).classList.add('active');
+        });
+      });
+
+      // ── Inspector Tabs ──
+      document.querySelectorAll('.insp-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.insp-tab').forEach((b) => b.classList.remove('active'));
+          document.querySelectorAll('.insp-pane').forEach((p) => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById(btn.dataset.insp).classList.add('active');
+        });
+      });
+
+      // ── Segmented Controls ──
+      document.querySelectorAll('.segmented').forEach((seg) => {
+        seg.querySelectorAll('.seg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            seg.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            if (btn.dataset.pick) {
+              document.getElementById('pick-mode-tag').textContent =
+                btn.dataset.pick === 'gpu' ? 'GPU O(1)' : 'CPU BVH';
+            }
+          });
+        });
+      });
+
+      // ── Scene Outliner Selection & Visibility ──
+      document.querySelectorAll('.tree-row').forEach((row) => {
+        row.addEventListener('click', (e) => {
+          if (e.target.classList.contains('tree-eye')) {
+            row.classList.toggle('hidden-node');
+            return;
+          }
+          document.querySelectorAll('.tree-row').forEach((r) => r.classList.remove('selected'));
+          row.classList.add('selected');
+          const name = row.querySelector('.tree-name').textContent;
+          document.getElementById('insp-node-name').textContent = name;
+          document.getElementById('pick-hit-text').textContent =
+            `Selected: ${name} · dist 5.84m · (0.14, 0.36, 0.89) · 0.18ms`;
+        });
+      });
+
+      document.getElementById('tree-filter').addEventListener('input', (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        document.querySelectorAll('.tree-row').forEach((row) => {
+          const text = row.querySelector('.tree-name').textContent.toLowerCase();
+          row.style.display = !q || text.includes(q) ? 'flex' : 'none';
+        });
+      });
+
+      // ── Magnetic Resizable Splitters ──
+      function wireMagneticSplitter(splitterId, paneId, side, snaps, minW, maxW) {
+        const splitter = document.getElementById(splitterId);
+        const pane = document.getElementById(paneId);
+        const toast = document.getElementById('snap-toast');
+        let startX = 0;
+        let startW = 0;
+        let dragging = false;
+
+        splitter.addEventListener('mousedown', (e) => {
+          dragging = true;
+          startX = e.clientX;
+          startW = pane.getBoundingClientRect().width;
+          splitter.classList.add('dragging');
+          document.body.style.cursor = 'col-resize';
+        });
+
+        window.addEventListener('mousemove', (e) => {
+          if (!dragging) return;
+          const dx = side === 'left' ? e.clientX - startX : startX - e.clientX;
+          let nextW = Math.max(minW, Math.min(maxW, Math.round(startW + dx)));
+          let snapped = false;
+          for (const s of snaps) {
+            if (Math.abs(nextW - s) <= 8) {
+              nextW = s;
+              snapped = true;
+              break;
+            }
+          }
+          pane.style.width = `${nextW}px`;
+          toast.textContent = snapped ? `Magnetic Snap: ${nextW}px` : `Width: ${nextW}px`;
+          toast.classList.add('show');
+        });
+
+        window.addEventListener('mouseup', () => {
+          if (!dragging) return;
+          dragging = false;
+          splitter.classList.remove('dragging');
+          document.body.style.cursor = '';
+          setTimeout(() => toast.classList.remove('show'), 650);
+        });
+      }
+
+      wireMagneticSplitter('split-left', 'pane-outliner', 'left', [240, 256, 280], 200, 360);
+      wireMagneticSplitter('split-right', 'pane-inspector', 'right', [288, 308, 340], 260, 400);
+
+      // ── Drop Zone & Settings Modal Toggles ──
+      document.getElementById('btn-toggle-drop').addEventListener('click', () => {
+        document.getElementById('drop-overlay').classList.toggle('show');
+      });
+      const modal = document.getElementById('studio-modal');
+      document.getElementById('btn-toggle-settings').addEventListener('click', () => modal.classList.toggle('show'));
+      document.getElementById('tb-settings').addEventListener('click', () => modal.classList.add('show'));
+      document.getElementById('btn-close-modal').addEventListener('click', () => modal.classList.remove('show'));
+
+      // ── Live Slider Readouts ──
+      for (const [slId, valId] of [['sl-metal', 'val-metal'], ['sl-rough', 'val-rough'], ['sl-emis', 'val-emis']]) {
+        const sl = document.getElementById(slId);
+        const out = document.getElementById(valId);
+        sl.addEventListener('input', () => {
+          out.textContent = Number(sl.value).toFixed(2);
+        });
+      }
+
+      // ── Simulated High-Fidelity 3D PBR Viewport Canvas ──
+      const canvas = document.getElementById('studio-canvas');
+      const ctx = canvas.getContext('2d');
+      let t = 0.6;
+
+      function drawViewport() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+          canvas.width = Math.max(1, Math.round(rect.width * dpr));
+          canvas.height = Math.max(1, Math.round(rect.height * dpr));
+        }
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        const rw = rect.width;
+        const rh = rect.height;
+
+        // Deep obsidian studio backdrop
+        const bg = ctx.createRadialGradient(rw * 0.5, rh * 0.42, 20, rw * 0.5, rh * 0.5, rw * 0.65);
+        bg.addColorStop(0, '#162035');
+        bg.addColorStop(0.55, '#0b101b');
+        bg.addColorStop(1, '#06080f');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, rw, rh);
+
+        // Perspective Ground Grid
+        const cy = rh * 0.66;
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+        ctx.lineWidth = 1;
+        for (let i = -8; i <= 8; i++) {
+          ctx.beginPath();
+          ctx.moveTo(rw * 0.5 + i * 28, cy);
+          ctx.lineTo(rw * 0.5 + i * 115, rh);
+          ctx.stroke();
+        }
+        for (let j = 0; j < 7; j++) {
+          const y = cy + Math.pow(j / 6, 1.55) * (rh - cy);
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(rw, y);
+          ctx.stroke();
+        }
+
+        // Soft Contact Shadow
+        const cx = rw * 0.5;
+        const sy = rh * 0.47;
+        const sh = ctx.createRadialGradient(cx, cy + 16, 12, cx, cy + 16, 130);
+        sh.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
+        sh.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = sh;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 16, 135, 34, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Glowing Optical Cyan Ring (Back half)
+        ctx.save();
+        ctx.translate(cx, sy);
+        ctx.rotate(-0.34);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 18;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 128, 42, 0, Math.PI, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Brushed Gold PBR Hero Sphere
+        const r = 82;
+        const metal = Number(document.getElementById('sl-metal').value);
+        const sp = ctx.createRadialGradient(cx - 28, sy - 30, 8, cx, sy, r);
+        sp.addColorStop(0, '#fff7d6');
+        sp.addColorStop(0.28, '#f59e0b');
+        sp.addColorStop(0.68, metal > 0.5 ? '#9a3412' : '#78350f');
+        sp.addColorStop(0.92, '#1e293b');
+        sp.addColorStop(1, '#38bdf8');
+        ctx.fillStyle = sp;
+        ctx.beginPath();
+        ctx.arc(cx, sy, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Front half of Cyan Ring + Copper Ring
+        ctx.save();
+        ctx.translate(cx, sy);
+        ctx.rotate(-0.34);
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 22;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 128, 42, 0, 0, Math.PI);
+        ctx.stroke();
+        ctx.restore();
+
+        // World Axis Gizmo (Bottom-Right)
+        const gx = rw - 44;
+        const gy = rh - 44;
+        for (const [dx, dy, col, lbl] of [
+          [26, 6, '#ef4444', 'X'],
+          [0, -28, '#22c55e', 'Y'],
+          [-20, 14, '#3b82f6', 'Z'],
+        ]) {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(gx, gy);
+          ctx.lineTo(gx + dx, gy + dy);
+          ctx.stroke();
+          ctx.fillStyle = col;
+          ctx.font = 'bold 10px ui-monospace, monospace';
+          ctx.fillText(lbl, gx + dx * 1.25 - 3, gy + dy * 1.25 + 3);
+        }
+
+        ctx.restore();
+      }
+
+      drawViewport();
+      window.addEventListener('resize', drawViewport);
+      document.getElementById('sl-metal').addEventListener('input', drawViewport);
+
+      // URL hash helper for automated PNG/PDF export
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('view') === 'spec') {
+        document.querySelector('[data-view="view-spec"]').click();
+      }
+      if (params.get('tab') === 'robot') {
+        document.querySelector('[data-insp="insp-robot"]').click();
+      }
+      if (params.get('modal') === 'settings') {
+        modal.classList.add('show');
+      }
+    </script>
+  </body>
+</html>
