@@ -1,5 +1,9 @@
 //! Interactive Reverse-Z PCF soft shadows, 4× MSAA, 6-level Karis Bloom & ACES/AgX demo.
 //!
+//! Matches the Mojing website showcase and `gpujs` Playground `?demo=shadows-bloom`:
+//! a brushed-gold sculptural torus on an obsidian plinth, four flanking columns casting
+//! crisp Reverse-Z PCF soft shadows, and two orbiting HDR emissive orbs (amber & cyan).
+//!
 //! Press `Space` inside the window to cycle tone mapping modes (`ACES` → `AgX` → `None`).
 //!
 //! Run with:
@@ -10,13 +14,13 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use glam::{Quat, Vec3, Vec4};
+use glam::{EulerRot, Quat, Vec3, Vec4};
 use mojing_core::Engine;
 use mojing_core::geometry::GeometryData;
 use mojing_core::renderer::graph::{BloomConfig, RenderConfig, ToneMappingMode};
 use mojing_core::renderer::shadow::DirectionalShadowConfig;
 use mojing_core::resource::{CameraKey, CullMode, MeshAttachment, NodeKey, PbrMaterialDesc};
-use mojing_core::scene::light::{LightKind, LightRecord};
+use mojing_core::scene::light::{LightKey, LightKind, LightRecord};
 use mojing_core::scene::{BackgroundMode, CameraRecord, Transform};
 use winit::application::ApplicationHandler;
 use winit::dpi::PhysicalSize;
@@ -31,7 +35,11 @@ struct ShadowsBloomState {
     surface_config: wgpu::SurfaceConfiguration,
     engine: Engine,
     camera_key: CameraKey,
-    orbit_orb: NodeKey,
+    center_torus: NodeKey,
+    amber_orb: NodeKey,
+    cyan_orb: NodeKey,
+    warm_point: LightKey,
+    cyan_point: LightKey,
     tone_mode: ToneMappingMode,
     start_time: Instant,
 }
@@ -89,7 +97,7 @@ impl ShadowsBloomState {
         engine.set_render_config(RenderConfig {
             msaa_samples: 4,
             tone_mapping: ToneMappingMode::Aces,
-            exposure: 1.05,
+            exposure: 1.0,
             bloom: BloomConfig {
                 enabled: true,
                 threshold: 1.0,
@@ -98,16 +106,17 @@ impl ShadowsBloomState {
                 radius: 1.0,
             },
         });
-        engine.scene.background = BackgroundMode::Solid([0.04, 0.05, 0.08, 1.0]);
-        engine.scene.environment_intensity = 0.65;
+        engine.scene.background = BackgroundMode::Solid([0.03, 0.04, 0.065, 1.0]);
+        engine.scene.environment_intensity = 0.55;
 
+        // Directional key sun with texel-snapped Reverse-Z PCF soft shadows
         let sun = engine.scene.lights.insert(LightRecord {
             client_id: 1,
             enabled: true,
             kind: LightKind::Directional {
-                direction: Vec3::new(0.55, 0.85, 0.45).normalize(),
-                color: Vec3::new(1.0, 0.96, 0.9),
-                intensity: 3.0,
+                direction: Vec3::new(0.52, 0.86, 0.42).normalize(),
+                color: Vec3::new(1.0, 0.95, 0.88),
+                intensity: 2.8,
                 cast_shadow: true,
             },
         });
@@ -115,20 +124,42 @@ impl ShadowsBloomState {
             sun,
             DirectionalShadowConfig {
                 map_size: 2048,
-                left: -10.0,
-                right: 10.0,
-                bottom: -10.0,
-                top: 10.0,
+                left: -9.0,
+                right: 9.0,
+                bottom: -9.0,
+                top: 9.0,
                 near: 0.5,
-                far: 40.0,
+                far: 36.0,
                 depth_bias: 0.0005,
-                normal_bias: 1.5,
+                normal_bias: 1.4,
             },
         );
 
-        let plane_geo = engine.create_geometry(&GeometryData::plane(22.0, 22.0, 1, 1));
+        let warm_point = engine.scene.lights.insert(LightRecord {
+            client_id: 2,
+            enabled: true,
+            kind: LightKind::Point {
+                position: Vec3::new(2.9, 1.45, 0.0),
+                color: Vec3::new(1.0, 0.62, 0.16),
+                intensity: 14.0,
+                range: 18.0,
+            },
+        });
+        let cyan_point = engine.scene.lights.insert(LightRecord {
+            client_id: 3,
+            enabled: true,
+            kind: LightKind::Point {
+                position: Vec3::new(-2.9, 1.45, 0.0),
+                color: Vec3::new(0.22, 0.74, 1.0),
+                intensity: 14.0,
+                range: 18.0,
+            },
+        });
+
+        // Matte slate shadow-receiving floor
+        let plane_geo = engine.create_geometry(&GeometryData::plane(24.0, 24.0, 1, 1));
         let ground_mat = engine.create_pbr_material(PbrMaterialDesc {
-            base_color: Vec4::new(0.52, 0.55, 0.62, 1.0),
+            base_color: Vec4::new(0.16, 0.18, 0.23, 1.0),
             metallic: 0.08,
             roughness: 0.78,
             cull_mode: CullMode::None,
@@ -159,20 +190,21 @@ impl ShadowsBloomState {
             )
             .unwrap();
 
-        let sphere_geo = engine.create_geometry(&GeometryData::sphere(1.05, 48, 32));
-        let gold_mat = engine.create_pbr_material(PbrMaterialDesc {
-            base_color: Vec4::new(0.95, 0.72, 0.30, 1.0),
-            metallic: 0.9,
-            roughness: 0.2,
+        // Central obsidian plinth & brushed-gold sculptural torus
+        let plinth_geo = engine.create_geometry(&GeometryData::box_mesh(2.6, 0.45, 2.6));
+        let plinth_mat = engine.create_pbr_material(PbrMaterialDesc {
+            base_color: Vec4::new(0.1, 0.12, 0.17, 1.0),
+            metallic: 0.35,
+            roughness: 0.42,
             ..Default::default()
         });
-        let hero = engine.scene.create_node(11, 1, true);
+        let plinth = engine.scene.create_node(11, 1, true);
         engine
             .scene
             .set_transform(
-                hero,
+                plinth,
                 Transform {
-                    position: Vec3::new(-0.8, 0.25, 0.0),
+                    position: Vec3::new(0.0, -0.975, 0.0),
                     ..Default::default()
                 },
             )
@@ -180,9 +212,30 @@ impl ShadowsBloomState {
         engine
             .scene
             .attach_mesh(
-                hero,
+                plinth,
                 Some(MeshAttachment {
-                    geometry: sphere_geo,
+                    geometry: plinth_geo,
+                    material: plinth_mat,
+                    cast_shadow: true,
+                    receive_shadow: true,
+                }),
+            )
+            .unwrap();
+
+        let torus_geo = engine.create_geometry(&GeometryData::torus(1.05, 0.34, 28, 64));
+        let gold_mat = engine.create_pbr_material(PbrMaterialDesc {
+            base_color: Vec4::new(0.95, 0.72, 0.28, 1.0),
+            metallic: 0.92,
+            roughness: 0.18,
+            ..Default::default()
+        });
+        let center_torus = engine.scene.create_node(12, 1, true);
+        engine
+            .scene
+            .attach_mesh(
+                center_torus,
+                Some(MeshAttachment {
+                    geometry: torus_geo,
                     material: gold_mat,
                     cast_shadow: true,
                     receive_shadow: true,
@@ -190,24 +243,86 @@ impl ShadowsBloomState {
             )
             .unwrap();
 
-        let orb_geo = engine.create_geometry(&GeometryData::sphere(0.45, 32, 24));
-        let emissive_mat = engine.create_pbr_material(PbrMaterialDesc {
-            base_color: Vec4::new(1.0, 0.68, 0.2, 1.0),
-            emissive: Vec3::new(4.2, 2.1, 0.4),
-            metallic: 0.1,
-            roughness: 0.25,
+        // Four flanking metallic/ceramic columns highlighting soft shadow penumbras
+        let pillar_geo = engine.create_geometry(&GeometryData::box_mesh(0.75, 2.6, 0.75));
+        let pillar_mat = engine.create_pbr_material(PbrMaterialDesc {
+            base_color: Vec4::new(0.76, 0.79, 0.85, 1.0),
+            metallic: 0.18,
+            roughness: 0.35,
             ..Default::default()
         });
-        let orbit_orb = engine.scene.create_node(12, 1, true);
+        let pillar_positions = [
+            Vec3::new(-3.2, 0.1, -2.2),
+            Vec3::new(3.2, 0.1, -2.2),
+            Vec3::new(-3.6, 0.1, 1.8),
+            Vec3::new(3.6, 0.1, 1.8),
+        ];
+        for (idx, pos) in pillar_positions.iter().enumerate() {
+            let p = engine.scene.create_node(20 + idx as u32, 1, true);
+            engine
+                .scene
+                .set_transform(
+                    p,
+                    Transform {
+                        position: *pos,
+                        ..Default::default()
+                    },
+                )
+                .unwrap();
+            engine
+                .scene
+                .attach_mesh(
+                    p,
+                    Some(MeshAttachment {
+                        geometry: pillar_geo,
+                        material: pillar_mat,
+                        cast_shadow: true,
+                        receive_shadow: true,
+                    }),
+                )
+                .unwrap();
+        }
+
+        // Orbiting HDR emissive orbs (emissive > 1.0 drives 6-level Karis Bloom)
+        let orb_geo = engine.create_geometry(&GeometryData::sphere(0.38, 32, 24));
+        let amber_mat = engine.create_pbr_material(PbrMaterialDesc {
+            base_color: Vec4::new(1.0, 0.72, 0.25, 1.0),
+            emissive: Vec3::new(4.8, 2.5, 0.45),
+            metallic: 0.1,
+            roughness: 0.15,
+            ..Default::default()
+        });
+        let amber_orb = engine.scene.create_node(13, 1, true);
         engine
             .scene
             .attach_mesh(
-                orbit_orb,
+                amber_orb,
                 Some(MeshAttachment {
                     geometry: orb_geo,
-                    material: emissive_mat,
+                    material: amber_mat,
                     cast_shadow: true,
-                    receive_shadow: true,
+                    receive_shadow: false,
+                }),
+            )
+            .unwrap();
+
+        let cyan_mat = engine.create_pbr_material(PbrMaterialDesc {
+            base_color: Vec4::new(0.3, 0.82, 1.0, 1.0),
+            emissive: Vec3::new(0.45, 3.0, 5.2),
+            metallic: 0.1,
+            roughness: 0.15,
+            ..Default::default()
+        });
+        let cyan_orb = engine.scene.create_node(14, 1, true);
+        engine
+            .scene
+            .attach_mesh(
+                cyan_orb,
+                Some(MeshAttachment {
+                    geometry: orb_geo,
+                    material: cyan_mat,
+                    cast_shadow: true,
+                    receive_shadow: false,
                 }),
             )
             .unwrap();
@@ -216,9 +331,9 @@ impl ShadowsBloomState {
             45.0f32.to_radians(),
             width as f32 / height as f32,
             0.05,
-            500.0,
+            50_000.0,
         );
-        cam.look_at(Vec3::new(0.0, 2.8, 7.2), Vec3::new(0.0, -0.2, 0.0), Vec3::Y);
+        cam.look_at(Vec3::new(0.0, 4.4, 9.6), Vec3::new(0.0, 0.55, 0.0), Vec3::Y);
         let camera_key = engine.scene.create_camera(cam);
 
         Self {
@@ -227,7 +342,11 @@ impl ShadowsBloomState {
             surface_config,
             engine,
             camera_key,
-            orbit_orb,
+            center_torus,
+            amber_orb,
+            cyan_orb,
+            warm_point,
+            cyan_point,
             tone_mode: ToneMappingMode::Aces,
             start_time: Instant::now(),
         }
@@ -264,14 +383,52 @@ impl ShadowsBloomState {
     fn render(&mut self) {
         let t = self.start_time.elapsed().as_secs_f32();
         let _ = self.engine.scene.set_transform(
-            self.orbit_orb,
+            self.center_torus,
             Transform {
-                position: Vec3::new(t.cos() * 2.4, 0.4 + (t * 2.0).sin() * 0.45, t.sin() * 2.4),
+                position: Vec3::new(0.0, 0.95, 0.0),
+                rotation: Quat::from_euler(EulerRot::YXZ, t * 0.75, t * 0.45, 0.0),
+                scale: Vec3::ONE,
+            },
+        );
+        let p1 = Vec3::new(
+            (t * 1.15).cos() * 2.9,
+            1.45 + (t * 2.3).sin() * 0.45,
+            (t * 1.15).sin() * 2.9,
+        );
+        let p2 = Vec3::new(
+            (t * 1.15 + std::f32::consts::PI).cos() * 2.9,
+            1.45 + (t * 2.3).cos() * 0.45,
+            (t * 1.15 + std::f32::consts::PI).sin() * 2.9,
+        );
+        let _ = self.engine.scene.set_transform(
+            self.amber_orb,
+            Transform {
+                position: p1,
                 ..Default::default()
             },
         );
+        let _ = self.engine.scene.set_transform(
+            self.cyan_orb,
+            Transform {
+                position: p2,
+                ..Default::default()
+            },
+        );
+        if let Some(l) = self.engine.scene.lights.get_mut(self.warm_point)
+            && let LightKind::Point { position, .. } = &mut l.kind
+        {
+            *position = p1;
+        }
+        if let Some(l) = self.engine.scene.lights.get_mut(self.cyan_point)
+            && let LightKind::Point { position, .. } = &mut l.kind
+        {
+            *position = p2;
+        }
+
         let frame = match self.surface.get_current_texture() {
-            wgpu::CurrentSurfaceTexture::Success(f) | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
+            wgpu::CurrentSurfaceTexture::Success(f) | wgpu::CurrentSurfaceTexture::Suboptimal(f) => {
+                f
+            }
             wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
                 self.surface
                     .configure(self.engine.device(), &self.surface_config);
