@@ -1,0 +1,31 @@
+# GitHub auto-generated release notes configuration for mojing-org/mojing
+changelog:
+  exclude:
+    labels:
+      - ignore-for-release
+    authors:
+      - dependabot
+  categories:
+    - title: "🚨 Breaking Changes"
+      labels:
+        - breaking-change
+    - title: "✨ New Features"
+      labels:
+        - enhancement
+        - feature
+    - title: "🐛 Bug Fixes"
+      labels:
+        - bug
+        - fix
+    - title: "📚 Documentation & Website"
+      labels:
+        - documentation
+        - docs
+    - title: "🛠️ Build, CI & Tooling"
+      labels:
+        - ci
+        - build
+        - chore
+    - title: "Other Changes"
+      labels:
+        - "*"
