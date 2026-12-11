@@ -33,15 +33,22 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Run Rust workspace unit tests
-        run: cargo test --workspace --lib
+        run: |
+          cargo test --workspace --lib
+          cargo test -p mojing-native --features window --lib
+          cargo test -p mojing-studio
 
       - name: Verify mojing default facade compiles cleanly for wasm32-unknown-unknown
-        run: cargo check -p mojing --target wasm32-unknown-unknown
+        run: |
+          cargo check -p mojing-core --target wasm32-unknown-unknown
+          cargo check -p mojing --target wasm32-unknown-unknown
+          ! cargo tree -p mojing -e normal --target wasm32-unknown-unknown | grep -E 'winit|egui'
 
-      - name: Verify mojing with native feature and desktop example
+      - name: Verify mojing with native & window features and desktop example
         run: |
           cargo check -p mojing --features native
-          cargo check -p mojing-native --example desktop_demo
+          cargo check -p mojing --features window
+          cargo check -p mojing-native --features window --example desktop_demo
 
       - name: Verify zero Rustdoc warnings
         env:
