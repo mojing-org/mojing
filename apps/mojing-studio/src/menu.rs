@@ -8,6 +8,7 @@ use crate::i18n::{Locale, strings};
 #[allow(dead_code)] // `SetLocale` and `Quit` are emitted by Windows/Linux in-window menu bar
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MenuAction {
+    OpenAsset,
     OpenSettings,
     ExportPng,
     SetLocale(Locale),
@@ -18,6 +19,7 @@ pub enum MenuAction {
 pub struct NativeMenuBar {
     _menu: muda::Menu,
     settings_item: muda::MenuItem,
+    open_item: muda::MenuItem,
     export_item: muda::MenuItem,
     file_submenu: muda::Submenu,
 }
@@ -55,14 +57,24 @@ impl NativeMenuBar {
         )
         .expect("create macOS app submenu");
 
+        let open_item = MenuItem::with_id(
+            "mojing.open_asset",
+            t.menu_open_asset,
+            true,
+            Some(Accelerator::new(Some(Modifiers::META), Code::KeyO)),
+        );
         let export_item = MenuItem::with_id(
             "mojing.export_png",
             t.menu_export_png,
             true,
             Some(Accelerator::new(Some(Modifiers::META), Code::KeyE)),
         );
-        let file_submenu = Submenu::with_items(t.menu_file, true, &[&export_item])
-            .expect("create macOS file submenu");
+        let file_submenu = Submenu::with_items(
+            t.menu_file,
+            true,
+            &[&open_item, &PredefinedMenuItem::separator(), &export_item],
+        )
+        .expect("create macOS file submenu");
 
         let _ = menu.append(&app_submenu);
         let _ = menu.append(&file_submenu);
@@ -71,6 +83,7 @@ impl NativeMenuBar {
         Self {
             _menu: menu,
             settings_item,
+            open_item,
             export_item,
             file_submenu,
         }
@@ -80,6 +93,7 @@ impl NativeMenuBar {
     pub fn update_locale(&self, locale: Locale) {
         let t = strings(locale);
         self.settings_item.set_text(t.menu_settings_ellipsis);
+        self.open_item.set_text(t.menu_open_asset);
         self.export_item.set_text(t.menu_export_png);
         self.file_submenu.set_text(t.menu_file);
     }
@@ -90,6 +104,8 @@ impl NativeMenuBar {
         while let Ok(ev) = muda::MenuEvent::receiver().try_recv() {
             if ev.id == self.settings_item.id() {
                 actions.push(MenuAction::OpenSettings);
+            } else if ev.id == self.open_item.id() {
+                actions.push(MenuAction::OpenAsset);
             } else if ev.id == self.export_item.id() {
                 actions.push(MenuAction::ExportPng);
             }
@@ -122,6 +138,10 @@ pub fn render_in_window_menu_bar(ui: &mut egui::Ui, locale: Locale, actions: &mu
     egui::Panel::top("studio_menu_bar").show(ui, |ui| {
         egui::MenuBar::new().ui(ui, |ui| {
             ui.menu_button(t.menu_file, |ui| {
+                if ui.button(t.menu_open_asset).clicked() {
+                    actions.push(MenuAction::OpenAsset);
+                    ui.close();
+                }
                 if ui.button(t.menu_export_png).clicked() {
                     actions.push(MenuAction::ExportPng);
                     ui.close();

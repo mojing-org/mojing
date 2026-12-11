@@ -61,7 +61,7 @@ use crate::command::{ClientIdTable, DecodedCommand, WirePbrMaterial, decode_comm
 use crate::error::{MojingError, MojingResult};
 use crate::geometry::{GeometryData, VertexPbr};
 use crate::loader::gltf_loader::{GltfImportResult, load_glb_into_engine};
-use crate::math::{Ray, extract_frustum_planes_reverse_z};
+use crate::math::{Aabb, Ray, extract_frustum_planes_reverse_z};
 use crate::renderer::culling::CullingSystem;
 use crate::renderer::debug_overlay::DebugOverlay;
 use crate::renderer::graph::{
@@ -1022,6 +1022,11 @@ impl Engine {
         raycast_scene(&mut self.scene, &mut self.bvh_cache, ray, options)
     }
 
+    /// Returns the local-space axis-aligned bounding box for a registered geometry, if available.
+    pub fn geometry_local_aabb(&self, key: GeometryKey) -> Option<Aabb> {
+        self.bvh_cache.local_aabb(key)
+    }
+
     /// Asynchronously compiles and registers a Dual-Mode `CustomShaderMaterial` (`Raw` or `PbrHook`)
     /// inside a non-destructive `wgpu` validation error scope (`FR-003`, `FR-004`, `NFR-003`).
     ///
@@ -1668,6 +1673,14 @@ impl Engine {
             desc,
         );
         self.materials.insert(rec)
+    }
+
+    /// Returns a copy of the [`PbrMaterialDesc`] for `key` if it refers to a live PBR material.
+    pub fn pbr_material_desc(&self, key: MaterialKey) -> Option<PbrMaterialDesc> {
+        match self.materials.get(key)? {
+            MaterialRecord::Pbr { desc, .. } => Some(*desc),
+            _ => None,
+        }
     }
 
     /// Updates a PBR material's GPU uniform buffer in place, rebuilding its `@group(1)` bind group
