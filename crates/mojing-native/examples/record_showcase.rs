@@ -499,17 +499,17 @@ fn record_instancing_wave(out_dir: &Path) {
 
 fn record_shadows_bloom(out_dir: &Path) {
     let mut r = HeadlessRenderer::new(WIDTH, HEIGHT).unwrap();
-    r.engine.scene.background = BackgroundMode::Solid([0.035, 0.045, 0.075, 1.0]);
-    r.engine.scene.environment_intensity = 0.65;
+    r.engine.scene.background = BackgroundMode::Solid([0.03, 0.04, 0.065, 1.0]);
+    r.engine.scene.environment_intensity = 0.55;
     r.engine.set_render_config(RenderConfig {
         msaa_samples: 4,
         tone_mapping: ToneMappingMode::Aces,
-        exposure: 1.05,
+        exposure: 1.0,
         bloom: BloomConfig {
             enabled: true,
             threshold: 1.0,
             knee: 0.5,
-            intensity: 0.48,
+            intensity: 0.45,
             radius: 1.0,
         },
     });
@@ -517,9 +517,9 @@ fn record_shadows_bloom(out_dir: &Path) {
         client_id: 1,
         enabled: true,
         kind: LightKind::Directional {
-            direction: Vec3::new(0.55, 0.85, 0.45).normalize(),
-            color: Vec3::new(1.0, 0.96, 0.9),
-            intensity: 3.0,
+            direction: Vec3::new(0.52, 0.86, 0.42).normalize(),
+            color: Vec3::new(1.0, 0.95, 0.88),
+            intensity: 2.8,
             cast_shadow: true,
         },
     });
@@ -527,20 +527,40 @@ fn record_shadows_bloom(out_dir: &Path) {
         sun,
         DirectionalShadowConfig {
             map_size: 2048,
-            left: -10.0,
-            right: 10.0,
-            bottom: -10.0,
-            top: 10.0,
+            left: -9.0,
+            right: 9.0,
+            bottom: -9.0,
+            top: 9.0,
             near: 0.5,
-            far: 40.0,
+            far: 36.0,
             depth_bias: 0.0005,
-            normal_bias: 1.5,
+            normal_bias: 1.4,
         },
     );
+    let warm_point = r.engine.scene.lights.insert(LightRecord {
+        client_id: 2,
+        enabled: true,
+        kind: LightKind::Point {
+            position: Vec3::new(2.9, 1.45, 0.0),
+            color: Vec3::new(1.0, 0.62, 0.16),
+            intensity: 14.0,
+            range: 18.0,
+        },
+    });
+    let cyan_point = r.engine.scene.lights.insert(LightRecord {
+        client_id: 3,
+        enabled: true,
+        kind: LightKind::Point {
+            position: Vec3::new(-2.9, 1.45, 0.0),
+            color: Vec3::new(0.22, 0.74, 1.0),
+            intensity: 14.0,
+            range: 18.0,
+        },
+    });
 
-    let plane_geo = r.engine.create_geometry(&GeometryData::plane(22.0, 22.0, 1, 1));
+    let plane_geo = r.engine.create_geometry(&GeometryData::plane(24.0, 24.0, 1, 1));
     let ground_mat = r.engine.create_pbr_material(PbrMaterialDesc {
-        base_color: Vec4::new(0.5, 0.54, 0.6, 1.0),
+        base_color: Vec4::new(0.16, 0.18, 0.23, 1.0),
         metallic: 0.08,
         roughness: 0.78,
         cull_mode: CullMode::None,
@@ -571,20 +591,21 @@ fn record_shadows_bloom(out_dir: &Path) {
         )
         .unwrap();
 
-    let sphere_geo = r.engine.create_geometry(&GeometryData::sphere(1.05, 48, 32));
-    let gold_mat = r.engine.create_pbr_material(PbrMaterialDesc {
-        base_color: Vec4::new(0.95, 0.72, 0.3, 1.0),
-        metallic: 0.92,
-        roughness: 0.18,
+    // Central obsidian plinth & brushed-gold sculptural torus
+    let plinth_geo = r.engine.create_geometry(&GeometryData::box_mesh(2.6, 0.45, 2.6));
+    let plinth_mat = r.engine.create_pbr_material(PbrMaterialDesc {
+        base_color: Vec4::new(0.1, 0.12, 0.17, 1.0),
+        metallic: 0.35,
+        roughness: 0.42,
         ..Default::default()
     });
-    let hero = r.engine.scene.create_node(11, 1, true);
+    let plinth = r.engine.scene.create_node(11, 1, true);
     r.engine
         .scene
         .set_transform(
-            hero,
+            plinth,
             Transform {
-                position: Vec3::new(0.0, 0.25, 0.0),
+                position: Vec3::new(0.0, -0.975, 0.0),
                 ..Default::default()
             },
         )
@@ -592,9 +613,30 @@ fn record_shadows_bloom(out_dir: &Path) {
     r.engine
         .scene
         .attach_mesh(
-            hero,
+            plinth,
             Some(MeshAttachment {
-                geometry: sphere_geo,
+                geometry: plinth_geo,
+                material: plinth_mat,
+                cast_shadow: true,
+                receive_shadow: true,
+            }),
+        )
+        .unwrap();
+
+    let torus_geo = r.engine.create_geometry(&GeometryData::torus(1.05, 0.34, 28, 64));
+    let gold_mat = r.engine.create_pbr_material(PbrMaterialDesc {
+        base_color: Vec4::new(0.95, 0.72, 0.28, 1.0),
+        metallic: 0.92,
+        roughness: 0.18,
+        ..Default::default()
+    });
+    let center_torus = r.engine.scene.create_node(12, 1, true);
+    r.engine
+        .scene
+        .attach_mesh(
+            center_torus,
+            Some(MeshAttachment {
+                geometry: torus_geo,
                 material: gold_mat,
                 cast_shadow: true,
                 receive_shadow: true,
@@ -602,15 +644,56 @@ fn record_shadows_bloom(out_dir: &Path) {
         )
         .unwrap();
 
-    let orb_geo = r.engine.create_geometry(&GeometryData::sphere(0.42, 32, 24));
-    let amber_mat = r.engine.create_pbr_material(PbrMaterialDesc {
-        base_color: Vec4::new(1.0, 0.72, 0.22, 1.0),
-        emissive: Vec3::new(4.5, 2.2, 0.4),
-        metallic: 0.1,
-        roughness: 0.2,
+    // Flanking columns to highlight soft shadow penumbras
+    let pillar_geo = r.engine.create_geometry(&GeometryData::box_mesh(0.75, 2.6, 0.75));
+    let pillar_mat = r.engine.create_pbr_material(PbrMaterialDesc {
+        base_color: Vec4::new(0.76, 0.79, 0.85, 1.0),
+        metallic: 0.18,
+        roughness: 0.35,
         ..Default::default()
     });
-    let orb1 = r.engine.scene.create_node(12, 1, true);
+    let pillar_positions = [
+        Vec3::new(-3.2, 0.1, -2.2),
+        Vec3::new(3.2, 0.1, -2.2),
+        Vec3::new(-3.6, 0.1, 1.8),
+        Vec3::new(3.6, 0.1, 1.8),
+    ];
+    for (idx, pos) in pillar_positions.iter().enumerate() {
+        let p = r.engine.scene.create_node(20 + idx as u32, 1, true);
+        r.engine
+            .scene
+            .set_transform(
+                p,
+                Transform {
+                    position: *pos,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        r.engine
+            .scene
+            .attach_mesh(
+                p,
+                Some(MeshAttachment {
+                    geometry: pillar_geo,
+                    material: pillar_mat,
+                    cast_shadow: true,
+                    receive_shadow: true,
+                }),
+            )
+            .unwrap();
+    }
+
+    // Orbiting HDR emissive orbs
+    let orb_geo = r.engine.create_geometry(&GeometryData::sphere(0.38, 32, 24));
+    let amber_mat = r.engine.create_pbr_material(PbrMaterialDesc {
+        base_color: Vec4::new(1.0, 0.72, 0.25, 1.0),
+        emissive: Vec3::new(4.8, 2.5, 0.45),
+        metallic: 0.1,
+        roughness: 0.15,
+        ..Default::default()
+    });
+    let orb1 = r.engine.scene.create_node(13, 1, true);
     r.engine
         .scene
         .attach_mesh(
@@ -619,19 +702,19 @@ fn record_shadows_bloom(out_dir: &Path) {
                 geometry: orb_geo,
                 material: amber_mat,
                 cast_shadow: true,
-                receive_shadow: true,
+                receive_shadow: false,
             }),
         )
         .unwrap();
 
     let cyan_mat = r.engine.create_pbr_material(PbrMaterialDesc {
-        base_color: Vec4::new(0.25, 0.85, 1.0, 1.0),
-        emissive: Vec3::new(0.5, 2.8, 4.6),
+        base_color: Vec4::new(0.3, 0.82, 1.0, 1.0),
+        emissive: Vec3::new(0.45, 3.0, 5.2),
         metallic: 0.1,
-        roughness: 0.2,
+        roughness: 0.15,
         ..Default::default()
     });
-    let orb2 = r.engine.scene.create_node(13, 1, true);
+    let orb2 = r.engine.scene.create_node(14, 1, true);
     r.engine
         .scene
         .attach_mesh(
@@ -640,7 +723,7 @@ fn record_shadows_bloom(out_dir: &Path) {
                 geometry: orb_geo,
                 material: cyan_mat,
                 cast_shadow: true,
-                receive_shadow: true,
+                receive_shadow: false,
             }),
         )
         .unwrap();
@@ -649,26 +732,38 @@ fn record_shadows_bloom(out_dir: &Path) {
         45.0f32.to_radians(),
         WIDTH as f32 / HEIGHT as f32,
         0.05,
-        200.0,
+        50_000.0,
     );
-    cam.look_at(Vec3::new(0.0, 2.8, 7.0), Vec3::new(0.0, -0.25, 0.0), Vec3::Y);
+    cam.look_at(Vec3::new(0.0, 4.4, 9.6), Vec3::new(0.0, 0.55, 0.0), Vec3::Y);
     let cam_key = r.engine.scene.create_camera(cam);
 
     encode_loop(out_dir, "shadows-bloom", |_frame, phase| {
         let _ = r.engine.scene.set_transform(
-            orb1,
+            center_torus,
             Transform {
-                position: Vec3::new(phase.cos() * 2.35, 0.35 + (phase * 2.0).sin() * 0.35, phase.sin() * 2.35),
-                ..Default::default()
+                position: Vec3::new(0.0, 0.95, 0.0),
+                rotation: Quat::from_euler(EulerRot::YXZ, phase, phase * 0.5, 0.0),
+                scale: Vec3::ONE,
             },
         );
-        let _ = r.engine.scene.set_transform(
-            orb2,
-            Transform {
-                position: Vec3::new((phase + std::f32::consts::PI).cos() * 2.35, 0.35 - (phase * 2.0).sin() * 0.35, (phase + std::f32::consts::PI).sin() * 2.35),
-                ..Default::default()
-            },
+        let p1 = Vec3::new(phase.cos() * 2.9, 1.45 + (phase * 2.0).sin() * 0.45, phase.sin() * 2.9);
+        let p2 = Vec3::new(
+            (phase + std::f32::consts::PI).cos() * 2.9,
+            1.45 + (phase * 2.0).cos() * 0.45,
+            (phase + std::f32::consts::PI).sin() * 2.9,
         );
+        let _ = r.engine.scene.set_transform(orb1, Transform { position: p1, ..Default::default() });
+        let _ = r.engine.scene.set_transform(orb2, Transform { position: p2, ..Default::default() });
+        if let Some(l) = r.engine.scene.lights.get_mut(warm_point) {
+            if let LightKind::Point { position, .. } = &mut l.kind {
+                *position = p1;
+            }
+        }
+        if let Some(l) = r.engine.scene.lights.get_mut(cyan_point) {
+            if let LightKind::Point { position, .. } = &mut l.kind {
+                *position = p2;
+            }
+        }
         r.render_to_rgba8(cam_key, phase).unwrap()
     });
 }
@@ -678,28 +773,25 @@ fn record_headless_pbr(out_dir: &Path) {
     r.engine.set_render_config(RenderConfig {
         msaa_samples: 4,
         tone_mapping: ToneMappingMode::Aces,
-        exposure: 1.05,
+        exposure: 1.0,
         bloom: BloomConfig {
             enabled: true,
             threshold: 1.0,
             knee: 0.5,
-            intensity: 0.42,
+            intensity: 0.35,
             radius: 1.0,
         },
     });
-    r.engine.scene.background = BackgroundMode::Skybox {
-        blur: 0.35,
-        intensity: 0.75,
-    };
-    r.engine.scene.environment_intensity = 1.0;
+    r.engine.scene.background = BackgroundMode::Solid([0.032, 0.043, 0.068, 1.0]);
+    r.engine.scene.environment_intensity = 0.85;
 
     let sun = r.engine.scene.lights.insert(LightRecord {
         client_id: 1,
         enabled: true,
         kind: LightKind::Directional {
-            direction: Vec3::new(0.55, 0.85, 0.45).normalize(),
+            direction: Vec3::new(0.58, 0.85, 0.45).normalize(),
             color: Vec3::new(1.0, 0.96, 0.9),
-            intensity: 3.0,
+            intensity: 3.1,
             cast_shadow: true,
         },
     });
@@ -707,22 +799,42 @@ fn record_headless_pbr(out_dir: &Path) {
         sun,
         DirectionalShadowConfig {
             map_size: 2048,
-            left: -10.0,
-            right: 10.0,
-            bottom: -10.0,
-            top: 10.0,
+            left: -6.0,
+            right: 6.0,
+            bottom: -6.0,
+            top: 6.0,
             near: 0.5,
-            far: 40.0,
-            depth_bias: 0.0005,
-            normal_bias: 1.5,
+            far: 24.0,
+            depth_bias: 0.0004,
+            normal_bias: 1.2,
         },
     );
+    r.engine.scene.lights.insert(LightRecord {
+        client_id: 2,
+        enabled: true,
+        kind: LightKind::Point {
+            position: Vec3::new(-3.8, 2.8, -2.5),
+            color: Vec3::new(0.22, 0.74, 0.97),
+            intensity: 16.0,
+            range: 16.0,
+        },
+    });
+    r.engine.scene.lights.insert(LightRecord {
+        client_id: 3,
+        enabled: true,
+        kind: LightKind::Point {
+            position: Vec3::new(3.5, 1.2, 3.0),
+            color: Vec3::new(0.98, 0.65, 0.2),
+            intensity: 9.0,
+            range: 14.0,
+        },
+    });
 
-    let plane_geo = r.engine.create_geometry(&GeometryData::plane(24.0, 24.0, 1, 1));
+    let plane_geo = r.engine.create_geometry(&GeometryData::plane(20.0, 20.0, 1, 1));
     let ground_mat = r.engine.create_pbr_material(PbrMaterialDesc {
-        base_color: Vec4::new(0.45, 0.48, 0.54, 1.0),
-        metallic: 0.1,
-        roughness: 0.72,
+        base_color: Vec4::new(0.11, 0.13, 0.18, 1.0),
+        metallic: 0.12,
+        roughness: 0.62,
         cull_mode: CullMode::None,
         ..Default::default()
     });
@@ -732,7 +844,7 @@ fn record_headless_pbr(out_dir: &Path) {
         .set_transform(
             ground,
             Transform {
-                position: Vec3::new(0.0, -1.2, 0.0),
+                position: Vec3::new(0.0, -1.15, 0.0),
                 rotation: Quat::from_rotation_x(-std::f32::consts::FRAC_PI_2),
                 scale: Vec3::ONE,
             },
@@ -751,20 +863,51 @@ fn record_headless_pbr(out_dir: &Path) {
         )
         .unwrap();
 
-    let sphere_geo = r.engine.create_geometry(&GeometryData::sphere(1.1, 48, 32));
+    let ped_geo = r.engine.create_geometry(&GeometryData::box_mesh(2.2, 0.32, 2.2));
+    let ped_mat = r.engine.create_pbr_material(PbrMaterialDesc {
+        base_color: Vec4::new(0.08, 0.1, 0.14, 1.0),
+        metallic: 0.45,
+        roughness: 0.32,
+        ..Default::default()
+    });
+    let pedestal = r.engine.scene.create_node(11, 1, true);
+    r.engine
+        .scene
+        .set_transform(
+            pedestal,
+            Transform {
+                position: Vec3::new(0.0, -0.99, 0.0),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    r.engine
+        .scene
+        .attach_mesh(
+            pedestal,
+            Some(MeshAttachment {
+                geometry: ped_geo,
+                material: ped_mat,
+                cast_shadow: true,
+                receive_shadow: true,
+            }),
+        )
+        .unwrap();
+
+    let sphere_geo = r.engine.create_geometry(&GeometryData::sphere(1.05, 48, 32));
     let gold_mat = r.engine.create_pbr_material(PbrMaterialDesc {
         base_color: Vec4::new(0.95, 0.72, 0.28, 1.0),
         metallic: 0.92,
         roughness: 0.18,
         ..Default::default()
     });
-    let hero = r.engine.scene.create_node(11, 1, true);
+    let hero = r.engine.scene.create_node(12, 1, true);
     r.engine
         .scene
         .set_transform(
             hero,
             Transform {
-                position: Vec3::new(-0.9, 0.3, 0.0),
+                position: Vec3::new(0.0, 0.38, 0.0),
                 ..Default::default()
             },
         )
@@ -782,54 +925,75 @@ fn record_headless_pbr(out_dir: &Path) {
         )
         .unwrap();
 
-    let orb_geo = r.engine.create_geometry(&GeometryData::sphere(0.48, 32, 24));
-    let emissive_mat = r.engine.create_pbr_material(PbrMaterialDesc {
-        base_color: Vec4::new(0.2, 0.85, 1.0, 1.0),
-        emissive: Vec3::new(0.6, 3.2, 4.8),
-        metallic: 0.1,
-        roughness: 0.2,
+    let outer_geo = r.engine.create_geometry(&GeometryData::torus(1.62, 0.06, 20, 64));
+    let outer_mat = r.engine.create_pbr_material(PbrMaterialDesc {
+        base_color: Vec4::new(0.92, 0.38, 0.08, 1.0),
+        metallic: 0.88,
+        roughness: 0.22,
         ..Default::default()
     });
-    let orb = r.engine.scene.create_node(12, 1, true);
-    r.engine
-        .scene
-        .set_transform(
-            orb,
-            Transform {
-                position: Vec3::new(1.5, 0.1, 0.6),
-                ..Default::default()
-            },
-        )
-        .unwrap();
+    let outer_ring = r.engine.scene.create_node(13, 1, true);
     r.engine
         .scene
         .attach_mesh(
-            orb,
+            outer_ring,
             Some(MeshAttachment {
-                geometry: orb_geo,
-                material: emissive_mat,
+                geometry: outer_geo,
+                material: outer_mat,
                 cast_shadow: true,
-                receive_shadow: true,
+                receive_shadow: false,
             }),
         )
         .unwrap();
 
-    let cam = CameraRecord::new_perspective(
-        45.0f32.to_radians(),
+    let inner_geo = r.engine.create_geometry(&GeometryData::torus(1.34, 0.045, 20, 64));
+    let inner_mat = r.engine.create_pbr_material(PbrMaterialDesc {
+        base_color: Vec4::new(0.22, 0.74, 0.97, 1.0),
+        metallic: 0.65,
+        roughness: 0.2,
+        emissive: Vec3::new(0.25, 1.2, 2.1),
+        ..Default::default()
+    });
+    let inner_ring = r.engine.scene.create_node(14, 1, true);
+    r.engine
+        .scene
+        .attach_mesh(
+            inner_ring,
+            Some(MeshAttachment {
+                geometry: inner_geo,
+                material: inner_mat,
+                cast_shadow: false,
+                receive_shadow: false,
+            }),
+        )
+        .unwrap();
+
+    let mut cam = CameraRecord::new_perspective(
+        42.0f32.to_radians(),
         WIDTH as f32 / HEIGHT as f32,
         0.05,
         50_000.0,
     );
+    cam.look_at(Vec3::new(0.0, 2.2, 5.8), Vec3::new(0.0, 0.35, 0.0), Vec3::Y);
     let cam_key = r.engine.scene.create_camera(cam);
 
     encode_loop(out_dir, "headless-pbr", |_frame, phase| {
-        if let Some(c) = r.engine.scene.cameras.get_mut(cam_key) {
-            c.look_at(
-                Vec3::new(phase.sin() * 6.2, 2.2 + (phase * 2.0).sin() * 0.25, phase.cos() * 6.2),
-                Vec3::new(0.0, -0.1, 0.0),
-                Vec3::Y,
-            );
-        }
+        let _ = r.engine.scene.set_transform(
+            outer_ring,
+            Transform {
+                position: Vec3::new(0.0, 0.38, 0.0),
+                rotation: Quat::from_euler(EulerRot::YXZ, phase, 0.55 + phase.sin() * 0.2, 0.35),
+                scale: Vec3::ONE,
+            },
+        );
+        let _ = r.engine.scene.set_transform(
+            inner_ring,
+            Transform {
+                position: Vec3::new(0.0, 0.38, 0.0),
+                rotation: Quat::from_euler(EulerRot::YXZ, -phase * 2.0, -0.65, 0.45),
+                scale: Vec3::ONE,
+            },
+        );
         r.render_to_rgba8(cam_key, phase).unwrap()
     });
 }
@@ -934,11 +1098,14 @@ fn record_desktop_hierarchy(out_dir: &Path) {
 
 fn main() {
     let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let out_dir = manifest_dir.join("../../website/assets/media");
+    let out_dir = manifest_dir.join("../../site/website/public/assets/media");
     std::fs::create_dir_all(&out_dir).expect("create media dir");
 
     let args: Vec<String> = std::env::args().collect();
-    if args.iter().any(|a| a == "--only-extra") {
+    if args.iter().any(|a| a == "--only-sync") {
+        record_shadows_bloom(&out_dir);
+        record_headless_pbr(&out_dir);
+    } else if args.iter().any(|a| a == "--only-extra") {
         record_headless_pbr(&out_dir);
         record_desktop_hierarchy(&out_dir);
     } else {
