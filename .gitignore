@@ -8,6 +8,7 @@
 *.swo
 
 # Mojing frontend site build outputs
+/dist/
 /site/node_modules/
 /site/dist/
 /site/website/dist/
