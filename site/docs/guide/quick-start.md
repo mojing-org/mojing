@@ -25,8 +25,8 @@ Edit `Cargo.toml`:
 
 ```toml
 [dependencies]
-glam = "0.29"
-mojing = { version = "0.1.0", features = ["native"] }
+glam = "0.34"
+mojing = { version = "0.1.2", features = ["native"] }
 ```
 
 > **Tip:** If you are embedding Mojing inside a custom host or compiling to `wasm32-unknown-unknown`, omit `features = ["native"]` to depend only on the platform-agnostic `mojing-core`.

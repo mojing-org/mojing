@@ -78,7 +78,7 @@ const EN_STRINGS = {
   langToggleTitle: '切换为简体中文',
   mobileMenuAria: 'Mobile navigation',
 
-  heroBadge: 'v0.1.0 · Pure Rust + wgpu · Metal / Vulkan / DX12 / WebGPU',
+  heroBadge: 'v0.1.2 · Pure Rust + wgpu · Metal / Vulkan / DX12 / WebGPU',
   heroTitlePrefix: 'GPU-Driven 3D Rendering Core',
   heroTitleAccent: 'in Pure Rust.',
   heroSub:
@@ -198,10 +198,10 @@ const EN_STRINGS = {
 
   roadEyebrow: 'ROADMAP',
   roadTitle: 'Built as an Independent Rust Graphics Foundation',
-  r1Badge: 'v0.1.0 · Published on crates.io',
+  r1Badge: 'v0.1.0 · Foundation',
   r1Title: 'Core GPU-Driven Engine',
   r1Desc: 'Reverse-Z PBR, Compute IBL, glTF 2.0, 100k GPU culling, 5-pass HDR Render Graph, SAH BVH + GPU picking, custom WGSL, and HeadlessRenderer.',
-  r2Badge: 'v0.1.2 · Next',
+  r2Badge: 'v0.1.2 · Latest Release',
   r2Title: 'Rust DX, RenderTarget & Window Host',
   r2Desc: 'Builder-style Rust scene API, pure-Rust OrbitController, offscreen RenderTarget for egui/iced embedding, optional window feature, and interactive docs.',
   r3Badge: 'v0.2.0 · Horizon',
@@ -230,7 +230,7 @@ const ZH_STRINGS: Record<SiteI18nKey, string> = {
   langToggleTitle: 'Switch to English',
   mobileMenuAria: '移动端导航',
 
-  heroBadge: 'v0.1.0 · 纯 Rust + wgpu · Metal / Vulkan / DX12 / WebGPU',
+  heroBadge: 'v0.1.2 · 纯 Rust + wgpu · Metal / Vulkan / DX12 / WebGPU',
   heroTitlePrefix: '纯 Rust 打造的现代',
   heroTitleAccent: 'GPU-Driven 3D 渲染内核',
   heroSub:
@@ -347,10 +347,10 @@ const ZH_STRINGS: Record<SiteI18nKey, string> = {
 
   roadEyebrow: '演进路线图',
   roadTitle: '打造独立、长期演进的 Rust 现代图形底座',
-  r1Badge: 'v0.1.0 · 已发布至 crates.io',
+  r1Badge: 'v0.1.0 · 奠基版',
   r1Title: 'GPU-Driven 核心引擎闭环',
   r1Desc: 'Reverse-Z PBR、Compute IBL、glTF 2.0、10 万级 GPU 剔除、5-Pass HDR 帧图、SAH BVH + GPU 拾取、自定义 WGSL 与无头渲染器。',
-  r2Badge: 'v0.1.2 · 下一站',
+  r2Badge: 'v0.1.2 · 最新正式版',
   r2Title: 'Rust 开发体验、离屏目标与系统学习文档',
   r2Desc: 'Builder 风格 Rust 场景 API、纯 Rust OrbitController、支持 egui/iced 嵌入的 RenderTarget、可选 window 特性与完整双语学习文档站。',
   r3Badge: 'v0.2.0 · 核心跃迁',
@@ -372,11 +372,15 @@ export const STRINGS: Record<SiteLocale, Record<SiteI18nKey, string>> = {
 export const CODE_TABS: Record<CodeTabId, string> = {
   cargo: `# Platform-agnostic core (compiles on Native + wasm32-unknown-unknown)
 [dependencies]
-mojing = "0.1.0"
+mojing = "0.1.2"
 
 # Or enable native Metal / Vulkan / DX12 headless rendering & Golden Image utilities
 [dependencies]
-mojing = { version = "0.1.0", features = ["native"] }`,
+mojing = { version = "0.1.2", features = ["native"] }
+
+# Or enable the optional winit WindowApp host (implies native)
+[dependencies]
+mojing = { version = "0.1.2", features = ["window"] }`,
 
   headless: `use glam::{Vec3, Vec4};
 use mojing::geometry::GeometryData;

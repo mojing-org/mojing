@@ -26,10 +26,13 @@ Add `mojing` to your `Cargo.toml`:
 ```toml
 # Lightweight default (platform-agnostic core, works on Native and wasm32)
 [dependencies]
-mojing = "0.1.0"
+mojing = "0.1.2"
 
 # With native Metal/Vulkan/DX12 headless renderer & Golden Image testing helpers
-# mojing = { version = "0.1.0", features = ["native"] }
+# mojing = { version = "0.1.2", features = ["native"] }
+
+# With optional native winit WindowApp host (implies native)
+# mojing = { version = "0.1.2", features = ["window"] }
 ```
 
 ## Highlights

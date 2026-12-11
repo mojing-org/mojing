@@ -18,7 +18,7 @@ Named after the 4th-century BCE Mohist classic *Mojing* (*Mozi*, *Jing Xia*), hu
 - Curved mirror reflection ("鉴位") -> Cook-Torrance GGX PBR & GPU Compute HDR IBL prefiltering.
 - Geometric ray reasoning ("光之人，煦若射") -> 8-bin SAH CPU BVH raycasting (`< 0.5 ms` on 50k triangles) & GPU compute frustum culling.
 
-## Workspace Crates (v0.1.0)
+## Workspace Crates (v0.1.2)
 - `mojing`: Unified top-level facade crate (`default = []` zero OS/windowing overhead; optional `features = ["native"]`).
 - `mojing-core`: Pure Rust + `wgpu` platform-agnostic rendering core compiling identically on native GPUs and `wasm32-unknown-unknown`.
 - `mojing-native`: Deterministic `HeadlessRenderer` (256-byte aligned RGBA8 readback) and Golden Image visual regression utilities; interactive `winit` examples live in `examples/`.

@@ -25,11 +25,11 @@ cd hello-mojing
 
 ```toml
 [dependencies]
-glam = "0.29"
-mojing = { version = "0.1.0", features = ["native"] }
+glam = "0.34"
+mojing = { version = "0.1.2", features = ["native"] }
 ```
 
-> **提示：** 如果你要把 Mojing 嵌入自定义宿主，或编译到 `wasm32-unknown-unknown`，直接写 `mojing = "0.1.0"` 即可，默认只包含 100% 平台无关的 `mojing-core`。
+> **提示：** 如果你要把 Mojing 嵌入自定义宿主，或编译到 `wasm32-unknown-unknown`，直接写 `mojing = "0.1.2"` 即可，默认只包含 100% 平台无关的 `mojing-core`。
 
 ## 第二步：渲染第一张原生 PBR 图像
 

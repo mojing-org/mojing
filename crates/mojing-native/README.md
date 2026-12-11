@@ -6,7 +6,7 @@
 
 Native Metal, Vulkan, and DX12 headless offscreen rendering host and Golden Image visual regression harness for [**Mojing (`《墨经》`)**](https://github.com/mojing-org/mojing).
 
-> Most users can enable this crate via `mojing = { version = "0.1.0", features = ["native"] }`.
+> Most users can enable this crate via `mojing = { version = "0.1.2", features = ["native"] }` (or `features = ["window"]` for the optional native `winit` host).
 
 ## Capabilities
 

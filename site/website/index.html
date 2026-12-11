@@ -60,7 +60,7 @@
             "codeRepository": "https://github.com/mojing-org/mojing",
             "programmingLanguage": ["Rust", "WGSL"],
             "runtimePlatform": ["Metal", "Vulkan", "DirectX 12", "WebGPU", "WebAssembly"],
-            "softwareVersion": "0.1.0",
+            "softwareVersion": "0.1.2",
             "license": "https://opensource.org/licenses/MIT",
             "author": { "@id": "https://liyang.me/#person" },
             "publisher": { "@id": "https://mojing.gpujs.org/#organization" },
@@ -249,7 +249,7 @@
             <div>
               <div class="hero-badge">
                 <span class="dot" aria-hidden="true"></span>
-                <span data-i18n="heroBadge">v0.1.0 · Pure Rust + wgpu · Metal / Vulkan / DX12 / WebGPU</span>
+                <span data-i18n="heroBadge">v0.1.2 · Pure Rust + wgpu · Metal / Vulkan / DX12 / WebGPU</span>
               </div>
               <h1>
                 <span data-i18n="heroTitlePrefix">GPU-Driven 3D Rendering Core</span>
@@ -506,11 +506,15 @@
             </div>
             <pre class="code-pre"><code id="code-content"># Platform-agnostic core (compiles on Native + wasm32-unknown-unknown)
 [dependencies]
-mojing = "0.1.0"
+mojing = "0.1.2"
 
 # Or enable native Metal / Vulkan / DX12 headless rendering &amp; Golden Image utilities
 [dependencies]
-mojing = { version = "0.1.0", features = ["native"] }</code></pre>
+mojing = { version = "0.1.2", features = ["native"] }
+
+# Or enable the optional winit WindowApp host (implies native)
+[dependencies]
+mojing = { version = "0.1.2", features = ["window"] }</code></pre>
           </div>
         </div>
       </section>
@@ -728,15 +732,15 @@ mojing = { version = "0.1.0", features = ["native"] }</code></pre>
             <h2 data-i18n="roadTitle">Built as an Independent Rust Graphics Foundation</h2>
           </div>
           <div class="grid-4">
-            <article class="road-card current">
-              <span class="road-badge" data-i18n="r1Badge">v0.1.0 · Published on crates.io</span>
+            <article class="road-card">
+              <span class="road-badge" data-i18n="r1Badge">v0.1.0 · Foundation</span>
               <h3 data-i18n="r1Title">Core GPU-Driven Engine</h3>
               <p data-i18n="r1Desc">
                 Reverse-Z PBR, Compute IBL, glTF 2.0, 100k GPU culling, 5-pass HDR Render Graph, SAH BVH + GPU picking, custom WGSL, and HeadlessRenderer.
               </p>
             </article>
-            <article class="road-card">
-              <span class="road-badge" data-i18n="r2Badge">v0.1.2 · Next</span>
+            <article class="road-card current">
+              <span class="road-badge" data-i18n="r2Badge">v0.1.2 · Latest Release</span>
               <h3 data-i18n="r2Title">Rust DX, RenderTarget &amp; Window Host</h3>
               <p data-i18n="r2Desc">
                 Builder-style Rust scene API, pure-Rust OrbitController, offscreen RenderTarget for egui/iced embedding, optional window feature, and interactive docs.
