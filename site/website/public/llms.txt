@@ -1,0 +1,47 @@
+# Mojing (《墨经》)
+
+> Mojing is an open-source, modern GPU-driven 3D rendering engine written in pure Rust on top of `wgpu`. It targets Native GPUs (Apple Metal, Vulkan, DirectX 12), deterministic headless offscreen rendering, and WebGPU (`wasm32-unknown-unknown`). Created by Leon Li (https://liyang.me) under the `mojing-org` organization (MIT OR Apache-2.0).
+
+## Canonical URLs
+- Official Website: https://mojing.gpujs.org/
+- Learning Documentation (English): https://mojing.gpujs.org/docs/
+- Learning Documentation (Simplified Chinese): https://mojing.gpujs.org/docs/zh/
+- Rust API Reference (docs.rs): https://docs.rs/mojing
+- crates.io Package: https://crates.io/crates/mojing
+- GitHub Repository: https://github.com/mojing-org/mojing
+- Official Web/TypeScript SDK (`gpujs`, powered by Mojing): https://gpujs.org/
+
+## Why "Mojing" (《墨经》)?
+Named after the 4th-century BCE Mohist classic *Mojing* (*Mozi*, *Jing Xia*), humanity's earliest systematic treatise on geometric optics. Its optical propositions map directly to Mojing's GPU rendering pipeline:
+- Pinhole projection ("景到，在午有端") -> Right-Handed Y-up cameras & Reverse-Z `[1, 0]` `Depth32Float` precision.
+- Umbra & penumbra ("景二，说在重") -> Texel-snapped Reverse-Z directional PCF soft shadows.
+- Curved mirror reflection ("鉴位") -> Cook-Torrance GGX PBR & GPU Compute HDR IBL prefiltering.
+- Geometric ray reasoning ("光之人，煦若射") -> 8-bin SAH CPU BVH raycasting (`< 0.5 ms` on 50k triangles) & GPU compute frustum culling.
+
+## Workspace Crates (v0.1.0)
+- `mojing`: Unified top-level facade crate (`default = []` zero OS/windowing overhead; optional `features = ["native"]`).
+- `mojing-core`: Pure Rust + `wgpu` platform-agnostic rendering core compiling identically on native GPUs and `wasm32-unknown-unknown`.
+- `mojing-native`: Deterministic `HeadlessRenderer` (256-byte aligned RGBA8 readback) and Golden Image visual regression utilities; interactive `winit` examples live in `examples/`.
+
+## Key Technical Facts
+- Coordinate System: Right-Handed Y-up (`+X` right, `+Y` up, `-Z` forward), matching glTF 2.0.
+- Depth Buffer: Reverse-Z (`Depth32Float`, near = `1.0`, far = `0.0`, `CompareFunction::GreaterEqual`).
+- GPU-Driven Instancing: Compact 48-byte TRS instance buffers + 6-plane WGSL Compute frustum culling + single `draw_indexed_indirect` call (100,000+ dynamic PBR cubes at 60 FPS on Apple Silicon).
+- Render Graph: 5-pass HDR pipeline (`ShadowMapPass` -> `ComputeCullingPass` -> `MainHdrPass` `Rgba16Float` with 4x/1x MSAA -> 6-level Karis Average `BloomPass` -> `ToneMapCompositePass` with ACES / AgX / None).
+- Dual-Track Picking: Lazy flat 8-bin SAH CPU BVH (`< 0.5 ms` on 50k triangles) + O(1) `Rgba32Uint` GPU ID-Buffer pixel & marquee picking.
+- Custom Shaders: Dual-mode `CustomShaderMaterial` supporting Raw WGSL and PBR-Hook vertex/fragment overrides with synchronized displaced shadows and `push_error_scope` non-destructive validation.
+- Verification: 52 unit tests + 7 Metal headless Golden Image pixel-regression tests + zero-warning Rustdoc.
+
+## Documentation Map
+- [Story of Mojing & Emblem Philosophy](https://mojing.gpujs.org/docs/guide/story-and-logo.html): Origin of《墨经》and the Pinhole Ray-M logo design.
+- [Introduction & Positioning](https://mojing.gpujs.org/docs/guide/introduction.html): How Mojing compares with Bevy, wgpu, and Three.js.
+- [Quick Start (5 Minutes)](https://mojing.gpujs.org/docs/guide/quick-start.html): Installing `mojing` and rendering your first PNG or native window.
+- [3D Math, Coordinates & Transforms](https://mojing.gpujs.org/docs/fundamentals/3d-math-and-transforms.html): Zero-background guide to Right-Handed Y-up, vectors, quaternions, and MVP matrices.
+- [GPU Pipeline & Reverse-Z Depth](https://mojing.gpujs.org/docs/fundamentals/gpu-pipeline-and-reverse-z.html): Vertices, Mega-Buffer, rasterization, and why Reverse-Z eliminates Z-fighting.
+- [Lighting, PBR, HDR IBL & Tone Mapping](https://mojing.gpujs.org/docs/fundamentals/lighting-pbr-and-hdr.html): Linear vs sRGB, Cook-Torrance GGX, Compute IBL, Bloom, and ACES/AgX.
+- [GPU-Driven Rendering & Compute Culling](https://mojing.gpujs.org/docs/fundamentals/gpu-driven-and-compute.html): Why CPU draw loops collapse and how compute culling + indirect draw scales to 100k+ objects.
+- [Core Architecture & SlotMap](https://mojing.gpujs.org/docs/architecture/core-and-slotmap.html): Why Mojing avoids `Rc<RefCell>` and uses flat topological arrays.
+- [Render Graph, Shadows & Post-Processing](https://mojing.gpujs.org/docs/architecture/render-graph-and-shadows.html): Deep dive into the 5-pass HDR frame graph and texel-snapped PCF shadows.
+- [Dual-Track Picking & Custom WGSL](https://mojing.gpujs.org/docs/architecture/picking-and-custom-wgsl.html): SAH BVH, `Rgba32Uint` ID-Buffer, and Raw/PBR-Hook shaders.
+- [Runnable Native Examples Guide](https://mojing.gpujs.org/docs/examples/native-examples.html): Walkthrough of all 6 runnable Rust examples.
+- [Mojing & gpujs Dual-Target Ecosystem](https://mojing.gpujs.org/docs/ecosystem/mojing-and-gpujs.html): How `mojing-core` powers `@gpujs-org/core` on WebGPU.

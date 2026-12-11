@@ -1,0 +1,22 @@
+{
+  "name": "mojing-site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync:examples": "node scripts/sync-examples.mjs",
+    "dev": "vite --config website/vite.config.ts --port 5176",
+    "dev:docs": "vitepress dev docs --port 5177",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build:docs": "vitepress build docs",
+    "build:website": "vite build --config website/vite.config.ts",
+    "build": "node scripts/build-site.mjs",
+    "preview": "vite preview --config website/vite.config.ts --outDir ../dist --port 4185",
+    "test": "node --experimental-strip-types --test tests/site-integrity.test.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0",
+    "vitepress": "^1.6.3"
+  }
+}

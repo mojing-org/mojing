@@ -1,12 +1,17 @@
+<p align="center">
+  <img src="./docs/assets/logo.svg" alt="Mojing Logo" width="96" height="96" />
+</p>
+
 # Mojing（《墨经》）
 
 **基于 Rust 与 `wgpu` 的现代 GPU-Driven 3D 渲染引擎**
 
+[![官网](https://img.shields.io/badge/website-mojing.gpujs.org-f59e0b.svg)](https://mojing.gpujs.org/?lang=zh)
 [![Crates.io](https://img.shields.io/crates/v/mojing.svg)](https://crates.io/crates/mojing)
 [![Docs.rs](https://docs.rs/mojing/badge.svg)](https://docs.rs/mojing)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#开源协议)
 
-[English](./README.md) · [简体中文](./README.zh-CN.md) · [Web / TypeScript SDK（`gpujs`）](https://github.com/mojing-org/gpujs) · [在线交互演示台](https://gpujs.org/playground/?lang=zh)
+[官方网站](https://mojing.gpujs.org/?lang=zh) · [English](./README.md) · [简体中文](./README.zh-CN.md) · [Web / TypeScript SDK（`gpujs`）](https://gpujs.org/?lang=zh) · [在线交互演示台](https://gpujs.org/playground/?lang=zh)
 
 ---
 

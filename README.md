@@ -1,12 +1,17 @@
+<p align="center">
+  <img src="./docs/assets/logo.svg" alt="Mojing logo" width="96" height="96" />
+</p>
+
 # Mojing (`《墨经》`)
 
 **Modern GPU-Driven 3D Rendering Engine in Rust & `wgpu`**
 
+[![Website](https://img.shields.io/badge/website-mojing.gpujs.org-f59e0b.svg)](https://mojing.gpujs.org/)
 [![Crates.io](https://img.shields.io/crates/v/mojing.svg)](https://crates.io/crates/mojing)
 [![Docs.rs](https://docs.rs/mojing/badge.svg)](https://docs.rs/mojing)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
 
-[English](./README.md) · [简体中文](./README.zh-CN.md) · [Web / TypeScript SDK (`gpujs`)](https://github.com/mojing-org/gpujs) · [Live Playground](https://gpujs.org/playground/)
+[Website](https://mojing.gpujs.org/) · [English](./README.md) · [简体中文](./README.zh-CN.md) · [Web / TypeScript SDK (`gpujs`)](https://gpujs.org/) · [Live Playground](https://gpujs.org/playground/)
 
 ---
 

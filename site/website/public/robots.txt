@@ -1,0 +1,22 @@
+# Mojing (《墨经》) — Official Robots & AI Crawler Policy
+# Both traditional search engines and generative AI search crawlers are explicitly welcomed.
+
+User-agent: *
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: https://mojing.gpujs.org/sitemap.xml

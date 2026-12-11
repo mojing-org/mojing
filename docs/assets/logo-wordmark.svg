@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 120">
+  <defs>
+    <linearGradient id="w-bg" x1="0" y1="0" x2="256" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#151926"/>
+      <stop offset="100%" stop-color="#07090F"/>
+    </linearGradient>
+    <linearGradient id="w-rim" x1="0" y1="0" x2="256" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.52"/>
+      <stop offset="50%" stop-color="#F59E0B" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.40"/>
+    </linearGradient>
+    <linearGradient id="w-jing" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="55%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(12, 12) scale(0.375)">
+    <rect x="6" y="6" width="244" height="244" rx="56" fill="url(#w-bg)" stroke="url(#w-rim)" stroke-width="5"/>
+  <defs>
+    <linearGradient id="ma-left" x1="46" y1="50" x2="96" y2="208" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB923C"/>
+      <stop offset="55%" stop-color="#EA580C"/>
+      <stop offset="100%" stop-color="#9A3412"/>
+    </linearGradient>
+    <linearGradient id="ma-right" x1="164" y1="50" x2="210" y2="208" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+    <linearGradient id="ma-ray-l" x1="56" y1="50" x2="128" y2="146" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="60%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+    <linearGradient id="ma-ray-r" x1="200" y1="50" x2="128" y2="146" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFBEB"/>
+      <stop offset="45%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="ma-focus" x1="110" y1="138" x2="146" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="50%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+  </defs>
+  <path d="M46 58 L78 58 L78 202 L46 202 Z" fill="url(#ma-left)" stroke="url(#ma-left)" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M178 58 L210 58 L210 202 L178 202 Z" fill="url(#ma-right)" stroke="url(#ma-right)" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M56 54 L90 54 L132 126 L124 148 L78 88 Z" fill="url(#ma-ray-l)" stroke="url(#ma-ray-l)" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M200 54 L166 54 L124 126 L132 148 L178 88 Z" fill="url(#ma-ray-r)" stroke="url(#ma-ray-r)" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M128 144 L152 174 L128 204 L104 174 Z" fill="url(#ma-focus)" stroke="url(#ma-focus)" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="128" cy="132" r="9" fill="#FFFBEB"/>
+  </g>
+  <text x="128" y="84" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif" font-size="72" letter-spacing="-2">
+    <tspan fill="#F0F6FC" font-weight="800">Mo</tspan><tspan fill="url(#w-jing)" font-weight="700">jing</tspan>
+  </text>
+</svg>

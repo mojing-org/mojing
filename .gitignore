@@ -6,3 +6,10 @@
 .vscode/
 *.swp
 *.swo
+
+# Mojing frontend site build outputs
+/site/node_modules/
+/site/dist/
+/site/website/dist/
+/site/docs/.vitepress/dist/
+/site/docs/.vitepress/cache/
