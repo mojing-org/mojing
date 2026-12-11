@@ -1,7 +1,7 @@
 //! Lightweight, self-contained `wgpu 31` 2D UI render bridge for pure `egui 0.37` (Route A).
 //!
 //! Zero dependency on `egui-wgpu` or `eframe`: renders `egui::ClippedPrimitive` directly on
-//! Mojing's `wgpu 31` device and binds Mojing's [`OffscreenTarget`] zero-copy.
+//! Mojing's `wgpu 31` device and binds Mojing's `OffscreenTarget` zero-copy.
 
 use std::collections::HashMap;
 

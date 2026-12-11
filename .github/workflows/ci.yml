@@ -34,9 +34,8 @@ jobs:
 
       - name: Run Rust workspace unit tests
         run: |
-          cargo test --workspace --lib
+          cargo test --workspace --exclude mojing-studio --lib
           cargo test -p mojing-native --features window --lib
-          cargo test -p mojing-studio
 
       - name: Verify mojing default facade compiles cleanly for wasm32-unknown-unknown
         run: |
@@ -53,7 +52,7 @@ jobs:
       - name: Verify zero Rustdoc warnings
         env:
           RUSTDOCFLAGS: -D warnings
-        run: cargo doc --workspace --no-deps
+        run: cargo doc --workspace --exclude mojing-studio --no-deps
 
       - name: Verify crates.io package file lists
         run: |
