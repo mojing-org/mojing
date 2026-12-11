@@ -206,14 +206,19 @@ impl PbrStudioState {
         if let Some(cam) = self.engine.scene.cameras.get_mut(self.camera_key) {
             let angle = (t * 0.45).sin() * 0.45;
             cam.look_at(
-                Vec3::new(angle.sin() * 11.4, (t * 0.3).sin() * 1.4, angle.cos() * 11.4),
+                Vec3::new(
+                    angle.sin() * 11.4,
+                    (t * 0.3).sin() * 1.4,
+                    angle.cos() * 11.4,
+                ),
                 Vec3::ZERO,
                 Vec3::Y,
             );
         }
 
         let frame = match self.surface.get_current_texture() {
-            wgpu::CurrentSurfaceTexture::Success(f) | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
+            wgpu::CurrentSurfaceTexture::Success(f)
+            | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
             wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
                 self.surface
                     .configure(self.engine.device(), &self.surface_config);

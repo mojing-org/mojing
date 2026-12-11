@@ -51,9 +51,15 @@ impl ShaderRegistry {
     /// (`common/frame.wgsl`, `common/brdf.wgsl`, `pbr.wgsl`, and `skybox.wgsl`).
     pub fn with_builtins() -> Self {
         let mut reg = Self::new();
-        reg.register("common/frame.wgsl", crate::include_wgsl!("common/frame.wgsl"));
+        reg.register(
+            "common/frame.wgsl",
+            crate::include_wgsl!("common/frame.wgsl"),
+        );
         reg.register("common/brdf.wgsl", crate::include_wgsl!("common/brdf.wgsl"));
-        reg.register("common/shadow.wgsl", crate::include_wgsl!("common/shadow.wgsl"));
+        reg.register(
+            "common/shadow.wgsl",
+            crate::include_wgsl!("common/shadow.wgsl"),
+        );
         reg.register("pbr.wgsl", crate::include_wgsl!("pbr.wgsl"));
         reg.register("skybox.wgsl", crate::include_wgsl!("skybox.wgsl"));
         reg
@@ -64,12 +70,13 @@ impl ShaderRegistry {
     /// Returns `MojingError::ShaderCompilationError` if `entry_name` is unknown or any directive
     /// fails validation during recursive expansion.
     pub fn preprocess(&self, entry_name: &str, defines: &[&str]) -> MojingResult<String> {
-        let source = self.modules.get(entry_name).ok_or_else(|| {
-            MojingError::ShaderCompilationError {
-                message: format!("Unknown shader module '{entry_name}'"),
-                line: None,
-            }
-        })?;
+        let source =
+            self.modules
+                .get(entry_name)
+                .ok_or_else(|| MojingError::ShaderCompilationError {
+                    message: format!("Unknown shader module '{entry_name}'"),
+                    line: None,
+                })?;
         self.preprocess_source(entry_name, source, defines)
     }
 
@@ -226,10 +233,17 @@ mod tests {
             "b.wgsl",
             "#import \"common.wgsl\"\n#ifndef BAR\nconst B: f32 = 3.0;\n#endif",
         );
-        reg.register("main.wgsl", "#import \"a.wgsl\"\n#import \"b.wgsl\"\nfn main() {}");
+        reg.register(
+            "main.wgsl",
+            "#import \"a.wgsl\"\n#import \"b.wgsl\"\nfn main() {}",
+        );
 
         let out = reg.preprocess("main.wgsl", &["FOO"]).unwrap();
-        assert_eq!(out.matches("const PI").count(), 1, "diamond import should dedup");
+        assert_eq!(
+            out.matches("const PI").count(),
+            1,
+            "diamond import should dedup"
+        );
         assert!(out.contains("const A: f32 = 1.0;"));
         assert!(!out.contains("const A: f32 = 2.0;"));
         assert!(out.contains("const B: f32 = 3.0;"));
@@ -284,7 +298,9 @@ mod tests {
 
         // Verify built-in pbr.wgsl embedded into binary is actually minified while preserving marker
         let reg = ShaderRegistry::with_builtins();
-        let pbr = reg.preprocess("pbr.wgsl", &["HDR_OUTPUT", "PBR_HOOKS"]).unwrap();
+        let pbr = reg
+            .preprocess("pbr.wgsl", &["HDR_OUTPUT", "PBR_HOOKS"])
+            .unwrap();
         assert!(pbr.contains("// __GPUJS_PBR_HOOK_FUNCTIONS__"));
         assert!(!pbr.contains("Cook-Torrance"));
     }

@@ -8,12 +8,25 @@
 //!
 //! Set `UPDATE_GOLDEN=1` (or `UPDATE_GOLDEN=true`) when intentionally updating visual baselines.
 
+#[cfg(feature = "window")]
+pub mod window;
+
 use std::path::{Path, PathBuf};
 
-use mojing_core::error::{MojingError, MojingResult};
-use mojing_core::resource::CameraKey;
-use mojing_core::Engine;
 use image::{ImageBuffer, Rgba};
+use mojing_core::Engine;
+use mojing_core::error::{MojingError, MojingResult};
+use mojing_core::renderer::target::OffscreenTarget;
+use mojing_core::resource::CameraKey;
+
+/// Shared `wgpu::DeviceDescriptor` used by both [`HeadlessRenderer`] and `window::SurfaceHost`
+/// so headless and interactive desktop hosts request identical device limits and features.
+pub(crate) fn default_device_descriptor() -> wgpu::DeviceDescriptor<'static> {
+    wgpu::DeviceDescriptor {
+        label: Some("mojing.device"),
+        ..Default::default()
+    }
+}
 
 /// Tolerance thresholds for Native Headless Golden Image visual regression tests.
 ///
@@ -36,20 +49,113 @@ impl Default for GoldenTestConfig {
     }
 }
 
+/// Synchronously reads back tightly packed `RGBA8` pixels (`width * height * 4` bytes) from an
+/// [`OffscreenTarget`].
+///
+/// Handles WebGPU's 256-byte `bytes_per_row` alignment and performs `BGRA -> RGBA` channel
+/// swizzling automatically when `target.format()` is `Bgra8UnormSrgb` or `Bgra8Unorm`.
+///
+/// # Errors
+/// Returns [`MojingError::BufferLayoutError`] (`code() == "BUFFER_LAYOUT_ERROR"`) if
+/// `target.format()` is not a supported 8-bit 4-channel RGBA/BGRA format, or
+/// [`MojingError::DeviceLost`] if staging buffer mapping fails.
+pub fn readback_target_rgba8(engine: &Engine, target: &OffscreenTarget) -> MojingResult<Vec<u8>> {
+    let swizzle_bgra = match target.format() {
+        wgpu::TextureFormat::Rgba8UnormSrgb | wgpu::TextureFormat::Rgba8Unorm => false,
+        wgpu::TextureFormat::Bgra8UnormSrgb | wgpu::TextureFormat::Bgra8Unorm => true,
+        other => {
+            return Err(MojingError::BufferLayoutError(format!(
+                "Unsupported OffscreenTarget readback format: {other:?}"
+            )));
+        }
+    };
+
+    let width = target.width();
+    let height = target.height();
+    let bytes_per_pixel = 4u32;
+    let unpadded_bytes_per_row = width * bytes_per_pixel;
+    let align = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
+    let padded_bytes_per_row = unpadded_bytes_per_row.div_ceil(align) * align;
+    let buffer_size = (padded_bytes_per_row as u64) * (height as u64);
+
+    let staging = engine.device().create_buffer(&wgpu::BufferDescriptor {
+        label: Some("mojing.offscreen_readback"),
+        size: buffer_size,
+        usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+        mapped_at_creation: false,
+    });
+
+    let mut encoder = engine
+        .device()
+        .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("mojing.offscreen_readback_copy"),
+        });
+    encoder.copy_texture_to_buffer(
+        wgpu::TexelCopyTextureInfo {
+            texture: target.texture(),
+            mip_level: 0,
+            origin: wgpu::Origin3d::ZERO,
+            aspect: wgpu::TextureAspect::All,
+        },
+        wgpu::TexelCopyBufferInfo {
+            buffer: &staging,
+            layout: wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(padded_bytes_per_row),
+                rows_per_image: Some(height),
+            },
+        },
+        wgpu::Extent3d {
+            width,
+            height,
+            depth_or_array_layers: 1,
+        },
+    );
+    engine.queue().submit(std::iter::once(encoder.finish()));
+
+    let slice = staging.slice(..);
+    let (tx, rx) = std::sync::mpsc::channel();
+    slice.map_async(wgpu::MapMode::Read, move |res| {
+        let _ = tx.send(res);
+    });
+    let _ = engine.device().poll(wgpu::PollType::wait_indefinitely());
+    rx.recv()
+        .map_err(|e| MojingError::DeviceLost(e.to_string()))?
+        .map_err(|e| MojingError::DeviceLost(e.to_string()))?;
+
+    let mapped = slice
+        .get_mapped_range()
+        .map_err(|e| MojingError::DeviceLost(e.to_string()))?;
+    let mut out = Vec::with_capacity((unpadded_bytes_per_row * height) as usize);
+    for row in 0..height as usize {
+        let start = row * padded_bytes_per_row as usize;
+        let end = start + unpadded_bytes_per_row as usize;
+        out.extend_from_slice(&mapped[start..end]);
+    }
+    drop(mapped);
+    staging.unmap();
+
+    if swizzle_bgra {
+        for px in out.chunks_exact_mut(4) {
+            px.swap(0, 2);
+        }
+    }
+
+    Ok(out)
+}
+
 /// Offscreen headless `wgpu` renderer for deterministic Native Golden Image testing on Metal/Vulkan/DX12.
 ///
-/// Wraps [`mojing_core::Engine`] with a dedicated `RENDER_ATTACHMENT | COPY_SRC` color texture and
-/// synchronous staging readback so integration tests can inspect rendered pixels directly on CPU.
+/// Wraps [`mojing_core::Engine`] with an internal [`OffscreenTarget`] and synchronous staging
+/// readback via [`readback_target_rgba8`] so integration tests can inspect rendered pixels on CPU.
 pub struct HeadlessRenderer {
     /// Underlying core rendering engine (scene graph, geometries, materials, instanced pools).
     pub engine: Engine,
-    /// Offscreen `Rgba8UnormSrgb` color target (`RENDER_ATTACHMENT | COPY_SRC`).
-    color_texture: wgpu::Texture,
-    /// Default 2D view of [`Self::color_texture`] passed into [`Engine::render_to_view`].
-    color_view: wgpu::TextureView,
-    /// Offscreen render target width in pixels.
+    /// Offscreen `Rgba8UnormSrgb` color target (`RENDER_ATTACHMENT | TEXTURE_BINDING | COPY_SRC`).
+    target: OffscreenTarget,
+    /// Logical offscreen render width in pixels (`0` permitted for minimized no-op tests).
     width: u32,
-    /// Offscreen render target height in pixels.
+    /// Logical offscreen render height in pixels (`0` permitted for minimized no-op tests).
     height: u32,
 }
 
@@ -58,8 +164,8 @@ impl HeadlessRenderer {
     /// and matching PNG RGBA byte order directly on readback.
     pub const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;
 
-    /// Initializes a headless `wgpu` adapter/device (without a display handle), allocates the
-    /// offscreen color texture, and constructs [`Engine`].
+    /// Initializes a headless `wgpu` adapter/device (without a display handle), constructs
+    /// [`Engine`], and allocates the internal [`OffscreenTarget`].
     ///
     /// # Errors
     /// Returns [`MojingError::AdapterNotFound`] if no compatible GPU adapter is available, or
@@ -74,143 +180,65 @@ impl HeadlessRenderer {
         }))
         .map_err(|e| MojingError::AdapterNotFound(e.to_string()))?;
 
-        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
-            label: Some("mojing.headless_device"),
-            ..Default::default()
-        }))
-        .map_err(|e| MojingError::DeviceLost(e.to_string()))?;
+        let (device, queue) =
+            pollster::block_on(adapter.request_device(&default_device_descriptor()))
+                .map_err(|e| MojingError::DeviceLost(e.to_string()))?;
 
-        let color_texture = Self::create_color_texture(&device, width, height);
-        let color_view = color_texture.create_view(&wgpu::TextureViewDescriptor::default());
         let engine = Engine::new(device, queue, Self::FORMAT, width, height);
+        let target = OffscreenTarget::new(&engine, width.max(1), height.max(1))?;
 
         Ok(Self {
             engine,
-            color_texture,
-            color_view,
+            target,
             width,
             height,
         })
     }
 
-    /// Allocates the offscreen `Rgba8UnormSrgb` render target texture.
-    fn create_color_texture(device: &wgpu::Device, width: u32, height: u32) -> wgpu::Texture {
-        device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("mojing.headless_color"),
-            size: wgpu::Extent3d {
-                width: width.max(1),
-                height: height.max(1),
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            texture_binding_view_dimension: None,
-            format: Self::FORMAT,
-            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
-            view_formats: &[],
-        })
+    /// Returns a reference to the underlying [`OffscreenTarget`].
+    pub fn target(&self) -> &OffscreenTarget {
+        &self.target
     }
 
-    /// Resizes both the offscreen color texture and the internal [`Engine`] transient targets.
+    /// Resizes both the internal [`OffscreenTarget`] and [`Engine`] viewport dimensions.
+    ///
+    /// Keeps `0×0` resize as a clean no-op on the offscreen target while syncing `engine.resize`
+    /// so `pick_pixel_sync` and minimized-window tests preserve exact v0.1.0 semantics.
     pub fn resize(&mut self, width: u32, height: u32) {
         self.width = width;
         self.height = height;
         self.engine.resize(width, height);
         if width > 0 && height > 0 {
-            self.color_texture = Self::create_color_texture(self.engine.device(), width, height);
-            self.color_view = self
-                .color_texture
-                .create_view(&wgpu::TextureViewDescriptor::default());
+            let _ = self.target.resize(self.engine.device(), width, height);
         }
     }
 
-    /// Renders a frame into the offscreen color texture without reading pixels back to CPU.
+    /// Renders a frame into the internal [`OffscreenTarget`] without reading pixels back to CPU.
     ///
     /// Useful for warming up multi-frame async pipelines or testing edge cases like `0×0` resize
     /// guards where no pixel readback is required.
     pub fn render_only(&mut self, camera_key: CameraKey, time_sec: f32) -> MojingResult<()> {
+        if self.width == 0 || self.height == 0 {
+            return Ok(());
+        }
         self.engine
-            .render_to_view(&self.color_view, camera_key, time_sec)
+            .render_to_target(&mut self.target, camera_key, time_sec)
     }
 
     /// Renders a frame from `camera_key` and synchronously reads back tightly packed `RGBA8` pixels.
     ///
-    /// Handles WebGPU's `wgpu::COPY_BYTES_PER_ROW_ALIGNMENT` (256-byte row alignment) requirement
-    /// by allocating a padded `COPY_DST | MAP_READ` staging buffer, waiting synchronously via
-    /// `device.poll(wgpu::PollType::wait_indefinitely())`, and stripping per-row padding into a
-    /// contiguous `width × height × 4` byte vector.
-    pub fn render_to_rgba8(&mut self, camera_key: CameraKey, time_sec: f32) -> MojingResult<Vec<u8>> {
-        self.engine
-            .render_to_view(&self.color_view, camera_key, time_sec)?;
-
-        // `copy_texture_to_buffer` requires `bytes_per_row` to be a multiple of 256 bytes.
-        let bytes_per_pixel = 4u32;
-        let unpadded_bytes_per_row = self.width * bytes_per_pixel;
-        let align = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
-        let padded_bytes_per_row = unpadded_bytes_per_row.div_ceil(align) * align;
-        let buffer_size = (padded_bytes_per_row as u64) * (self.height as u64);
-
-        let staging = self.engine.device().create_buffer(&wgpu::BufferDescriptor {
-            label: Some("mojing.headless_readback"),
-            size: buffer_size,
-            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-            mapped_at_creation: false,
-        });
-
-        let mut encoder =
-            self.engine
-                .device()
-                .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                    label: Some("mojing.headless_copy"),
-                });
-        encoder.copy_texture_to_buffer(
-            wgpu::TexelCopyTextureInfo {
-                texture: &self.color_texture,
-                mip_level: 0,
-                origin: wgpu::Origin3d::ZERO,
-                aspect: wgpu::TextureAspect::All,
-            },
-            wgpu::TexelCopyBufferInfo {
-                buffer: &staging,
-                layout: wgpu::TexelCopyBufferLayout {
-                    offset: 0,
-                    bytes_per_row: Some(padded_bytes_per_row),
-                    rows_per_image: Some(self.height),
-                },
-            },
-            wgpu::Extent3d {
-                width: self.width,
-                height: self.height,
-                depth_or_array_layers: 1,
-            },
-        );
-        self.engine.queue().submit(std::iter::once(encoder.finish()));
-
-        // Headless test harness blocks until the GPU copy completes and the staging slice maps.
-        let slice = staging.slice(..);
-        let (tx, rx) = std::sync::mpsc::channel();
-        slice.map_async(wgpu::MapMode::Read, move |res| {
-            let _ = tx.send(res);
-        });
-        let _ = self.engine.device().poll(wgpu::PollType::wait_indefinitely());
-        rx.recv()
-            .map_err(|e| MojingError::DeviceLost(e.to_string()))?
-            .map_err(|e| MojingError::DeviceLost(e.to_string()))?;
-
-        // Strip 256-byte alignment padding from each scanline to yield tightly packed RGBA8 pixels.
-        let mapped = slice
-            .get_mapped_range()
-            .map_err(|e| MojingError::DeviceLost(e.to_string()))?;
-        let mut out = Vec::with_capacity((unpadded_bytes_per_row * self.height) as usize);
-        for row in 0..self.height as usize {
-            let start = row * padded_bytes_per_row as usize;
-            let end = start + unpadded_bytes_per_row as usize;
-            out.extend_from_slice(&mapped[start..end]);
+    /// Delegates staging readback and 256-byte row-padding removal to [`readback_target_rgba8`].
+    pub fn render_to_rgba8(
+        &mut self,
+        camera_key: CameraKey,
+        time_sec: f32,
+    ) -> MojingResult<Vec<u8>> {
+        if self.width == 0 || self.height == 0 {
+            return Ok(Vec::new());
         }
-        drop(mapped);
-        staging.unmap();
-        Ok(out)
+        self.engine
+            .render_to_target(&mut self.target, camera_key, time_sec)?;
+        readback_target_rgba8(&self.engine, &self.target)
     }
 }
 
@@ -242,7 +270,9 @@ pub fn assert_golden_image(
     config: GoldenTestConfig,
 ) {
     let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let golden_path = manifest_dir.join("tests/golden").join(format!("{name}.png"));
+    let golden_path = manifest_dir
+        .join("tests/golden")
+        .join(format!("{name}.png"));
     let update = std::env::var("UPDATE_GOLDEN").is_ok_and(|v| v == "1" || v == "true");
 
     if update || !golden_path.exists() {

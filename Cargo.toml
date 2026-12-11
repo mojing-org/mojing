@@ -4,10 +4,11 @@ members = [
     "crates/mojing",
     "crates/mojing-core",
     "crates/mojing-native",
+    "apps/mojing-studio",
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.2"
 edition = "2024"
 rust-version = "1.85"
 authors = ["Leon Li"]

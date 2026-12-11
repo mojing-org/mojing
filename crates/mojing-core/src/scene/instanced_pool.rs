@@ -101,10 +101,10 @@ pub struct CullParamsGpu {
     pub local_bounding_sphere: [f32; 4], // xyz = center, w = radius
     /// `x = active_count`, `y = culling_enabled (0/1)`, `z = transform_mode (0=TRS, 1=Mat4)`,
     /// `w = pool_client_id` (offset `112`).
-    pub counts_and_flags: [u32; 4],      // x = active_count, y = culling_enabled, z = transform_mode, w = pool_client_id
+    pub counts_and_flags: [u32; 4], // x = active_count, y = culling_enabled, z = transform_mode, w = pool_client_id
     /// `x = mesh_flags` (bit 0 = cast_shadow, bit 1 = receive_shadow), `y = material_id`,
     /// `z = 0`, `w = 0` (offset `128`).
-    pub material_and_flags: [u32; 4],    // x = mesh_flags (cast/receive shadow), y = material_id, z = 0, w = 0
+    pub material_and_flags: [u32; 4], // x = mesh_flags (cast/receive shadow), y = material_id, z = 0, w = 0
 }
 
 const _: () = assert!(std::mem::size_of::<CullParamsGpu>() == 144);
@@ -131,7 +131,9 @@ impl DirtyRangeTracker {
             return Ok(());
         }
         let end = start.checked_add(count).ok_or_else(|| {
-            MojingError::OutOfBounds(format!("Dirty range overflow: start={start}, count={count}"))
+            MojingError::OutOfBounds(format!(
+                "Dirty range overflow: start={start}, count={count}"
+            ))
         })?;
         if end > capacity {
             return Err(MojingError::OutOfBounds(format!(
@@ -496,47 +498,46 @@ impl InstancedPoolRecord {
             mapped_at_creation: false,
         });
 
-        let make_cull_bg =
-            |label: &str, params: &wgpu::Buffer, indirect: &wgpu::Buffer| {
-                device.create_bind_group(&wgpu::BindGroupDescriptor {
-                    label: Some(label),
-                    layout: cull_bgl,
-                    entries: &[
-                        wgpu::BindGroupEntry {
-                            binding: 0,
-                            resource: params.as_entire_binding(),
-                        },
-                        wgpu::BindGroupEntry {
-                            binding: 1,
-                            resource: raw_transform_buf.as_entire_binding(),
-                        },
-                        wgpu::BindGroupEntry {
-                            binding: 2,
-                            resource: color_buf.as_entire_binding(),
-                        },
-                        wgpu::BindGroupEntry {
-                            binding: 3,
-                            resource: user_data_buf.as_entire_binding(),
-                        },
-                        wgpu::BindGroupEntry {
-                            binding: 4,
-                            resource: flags_buf.as_entire_binding(),
-                        },
-                        wgpu::BindGroupEntry {
-                            binding: 5,
-                            resource: assembled_gpu_data_buf.as_entire_binding(),
-                        },
-                        wgpu::BindGroupEntry {
-                            binding: 6,
-                            resource: visible_indices_buf.as_entire_binding(),
-                        },
-                        wgpu::BindGroupEntry {
-                            binding: 7,
-                            resource: indirect.as_entire_binding(),
-                        },
-                    ],
-                })
-            };
+        let make_cull_bg = |label: &str, params: &wgpu::Buffer, indirect: &wgpu::Buffer| {
+            device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some(label),
+                layout: cull_bgl,
+                entries: &[
+                    wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: params.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 1,
+                        resource: raw_transform_buf.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 2,
+                        resource: color_buf.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 3,
+                        resource: user_data_buf.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 4,
+                        resource: flags_buf.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 5,
+                        resource: assembled_gpu_data_buf.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 6,
+                        resource: visible_indices_buf.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 7,
+                        resource: indirect.as_entire_binding(),
+                    },
+                ],
+            })
+        };
         let cull_bind_group =
             make_cull_bg("mojing.pool_cull_bg", &cull_params_buf, &indirect_args_buf);
         let shadow_cull_bind_group = make_cull_bg(
@@ -597,13 +598,23 @@ impl InstancedPoolRecord {
         let stride = self.transform_mode.floats_per_instance();
 
         self.transforms.resize(new_capacity * stride, 0.0);
-        Self::init_default_transforms(&mut self.transforms, old_cap, new_capacity, self.transform_mode);
+        Self::init_default_transforms(
+            &mut self.transforms,
+            old_cap,
+            new_capacity,
+            self.transform_mode,
+        );
         self.colors.resize(new_capacity * 4, 1.0);
         self.user_data.resize(new_capacity * 4, 0.0);
         self.flags.resize(new_capacity, 1);
 
-        let buffers =
-            Self::alloc_gpu_buffers(device, cull_bgl, group2_bgl, new_capacity, self.transform_mode);
+        let buffers = Self::alloc_gpu_buffers(
+            device,
+            cull_bgl,
+            group2_bgl,
+            new_capacity,
+            self.transform_mode,
+        );
         self.raw_transform_buf = buffers.raw_transform_buf;
         self.color_buf = buffers.color_buf;
         self.user_data_buf = buffers.user_data_buf;

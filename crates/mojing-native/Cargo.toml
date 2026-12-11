@@ -12,13 +12,39 @@ description = "Native Metal, Vulkan, and DX12 headless rendering host and Golden
 keywords = ["3d", "graphics", "wgpu", "headless", "rendering"]
 categories = ["graphics", "rendering", "development-tools::testing"]
 
+[features]
+default = []
+window = ["dep:winit"]
+
 [dependencies]
-mojing-core = { version = "0.1.0", path = "../mojing-core" }
+mojing-core = { version = "0.1.2", path = "../mojing-core" }
 wgpu.workspace = true
 glam.workspace = true
 pollster.workspace = true
 image.workspace = true
 log.workspace = true
+winit = { workspace = true, optional = true }
 
-[dev-dependencies]
-winit.workspace = true
+[[example]]
+name = "desktop_demo"
+required-features = ["window"]
+
+[[example]]
+name = "custom_wgsl_wave"
+required-features = ["window"]
+
+[[example]]
+name = "headless_png"
+required-features = ["window"]
+
+[[example]]
+name = "instancing_100k"
+required-features = ["window"]
+
+[[example]]
+name = "pbr_ibl_studio"
+required-features = ["window"]
+
+[[example]]
+name = "shadows_and_bloom"
+required-features = ["window"]

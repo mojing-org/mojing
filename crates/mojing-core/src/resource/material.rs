@@ -45,7 +45,7 @@ impl AlphaMode {
 }
 
 /// CPU-side Metallic-Roughness PBR material descriptor matching glTF 2.0 conventions.
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug, Copy, Clone, PartialEq)]
 pub struct PbrMaterialDesc {
     /// Linear RGBA base-color factor multiplied with `base_color_tex` and per-instance color.
     pub base_color: Vec4,

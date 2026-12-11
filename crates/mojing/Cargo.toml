@@ -15,7 +15,11 @@ categories = ["graphics", "rendering", "rendering::engine"]
 [features]
 default = []
 native = ["dep:mojing-native"]
+window = ["native", "mojing-native/window"]
 
 [dependencies]
-mojing-core = { version = "0.1.0", path = "../mojing-core" }
-mojing-native = { version = "0.1.0", path = "../mojing-native", optional = true }
+mojing-core = { version = "0.1.2", path = "../mojing-core" }
+mojing-native = { version = "0.1.2", path = "../mojing-native", optional = true }
+
+[dev-dependencies]
+glam.workspace = true

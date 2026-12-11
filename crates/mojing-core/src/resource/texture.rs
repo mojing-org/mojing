@@ -166,8 +166,10 @@ impl TextureManager {
             })
         };
 
-        let mipmap_srgb_pipeline =
-            create_blit_pipeline(wgpu::TextureFormat::Rgba8UnormSrgb, "mojing.mipmap_srgb_pipe");
+        let mipmap_srgb_pipeline = create_blit_pipeline(
+            wgpu::TextureFormat::Rgba8UnormSrgb,
+            "mojing.mipmap_srgb_pipe",
+        );
         let mipmap_linear_pipeline =
             create_blit_pipeline(wgpu::TextureFormat::Rgba8Unorm, "mojing.mipmap_linear_pipe");
 

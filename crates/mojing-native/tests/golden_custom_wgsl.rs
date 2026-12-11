@@ -254,8 +254,17 @@ fn golden_week5_custom_wgsl_raw_and_pbr_hook() {
         )
         .unwrap();
 
-    let mut cam = CameraRecord::new_perspective(45.0_f32.to_radians(), width as f32 / height as f32, 0.1, 100.0);
-    cam.look_at(Vec3::new(0.0, 3.1, 6.8), Vec3::new(0.0, -0.25, 0.0), Vec3::Y);
+    let mut cam = CameraRecord::new_perspective(
+        45.0_f32.to_radians(),
+        width as f32 / height as f32,
+        0.1,
+        100.0,
+    );
+    cam.look_at(
+        Vec3::new(0.0, 3.1, 6.8),
+        Vec3::new(0.0, -0.25, 0.0),
+        Vec3::Y,
+    );
     let cam_key = renderer.engine.scene.create_camera(cam);
 
     let img_cyan = renderer.render_to_rgba8(cam_key, 1.25).unwrap();

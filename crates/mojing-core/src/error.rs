@@ -107,7 +107,10 @@ mod tests {
             MojingError::AdapterNotFound("none".into()).code(),
             "ADAPTER_NOT_FOUND"
         );
-        assert_eq!(MojingError::DeviceLost("reset".into()).code(), "DEVICE_LOST");
+        assert_eq!(
+            MojingError::DeviceLost("reset".into()).code(),
+            "DEVICE_LOST"
+        );
         assert_eq!(
             MojingError::InvalidHandle {
                 kind: "node",
@@ -128,7 +131,10 @@ mod tests {
             MojingError::BufferLayoutError("mismatch".into()).code(),
             "BUFFER_LAYOUT_ERROR"
         );
-        assert_eq!(MojingError::OutOfBounds("oob".into()).code(), "OUT_OF_BOUNDS");
+        assert_eq!(
+            MojingError::OutOfBounds("oob".into()).code(),
+            "OUT_OF_BOUNDS"
+        );
         assert_eq!(
             MojingError::AssetDecodeError("bad glb".into()).code(),
             "ASSET_DECODE_ERROR"

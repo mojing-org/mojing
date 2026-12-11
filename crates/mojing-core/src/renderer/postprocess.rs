@@ -15,6 +15,7 @@ use bytemuck::{Pod, Zeroable};
 use glam::{Mat3, Vec3};
 
 use crate::renderer::graph::{HDR_COLOR_FORMAT, MAX_BLOOM_MIPS, RenderConfig, RenderTargets};
+use crate::renderer::target::ViewportRect;
 
 /// Shared uniform payload for `bloom_downsample.wgsl`, `bloom_upsample.wgsl`, and `tonemap.wgsl`
 /// (`48` bytes, strictly 16-byte WGSL aligned).
@@ -89,9 +90,7 @@ pub fn agx_tonemap_rgb(x: Vec3) -> Vec3 {
     v = (v - Vec3::splat(min_ev)) / (max_ev - min_ev);
     let v2 = v * v;
     let v4 = v2 * v2;
-    v = 15.5 * v4 * v2 - 40.14 * v4 * v + 31.96 * v4 - 6.868 * v2 * v
-        + 0.4298 * v2
-        + 0.1191 * v
+    v = 15.5 * v4 * v2 - 40.14 * v4 * v + 31.96 * v4 - 6.868 * v2 * v + 0.4298 * v2 + 0.1191 * v
         - Vec3::splat(0.00232);
     v = (agx_mat_inv * v).clamp(Vec3::ZERO, Vec3::ONE);
     Vec3::new(v.x.powf(2.2), v.y.powf(2.2), v.z.powf(2.2))
@@ -444,7 +443,11 @@ impl PostProcessSystem {
         // 1. Progressive 13-tap Downsample chain: hdr_resolved -> mip[0] -> mip[1] -> ... -> mip[N-1]
         for mip_idx in 0..mip_count {
             let (src_view, src_w, src_h) = if mip_idx == 0 {
-                (&targets.hdr_resolved_view, targets.key.width, targets.key.height)
+                (
+                    &targets.hdr_resolved_view,
+                    targets.key.width,
+                    targets.key.height,
+                )
             } else {
                 let prev = &targets.bloom_mips[mip_idx - 1];
                 (&prev.view, prev.width, prev.height)
@@ -465,7 +468,11 @@ impl PostProcessSystem {
                     if mip_idx == 0 { 1.0 } else { 0.0 },
                 ],
             };
-            queue.write_buffer(&self.downsample_uniforms[mip_idx], 0, bytemuck::bytes_of(&u));
+            queue.write_buffer(
+                &self.downsample_uniforms[mip_idx],
+                0,
+                bytemuck::bytes_of(&u),
+            );
 
             let bg = device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("mojing.bloom_ds_bg"),
@@ -573,7 +580,8 @@ impl PostProcessSystem {
     }
 
     /// Encodes `ToneMapCompositePass` from `targets.hdr_resolved_view` (+ optional `bloom_mips[0]`)
-    /// into the display/headless `output_view`.
+    /// into the display/headless `output_view` using `LoadOp::Clear(TRANSPARENT)` across the full target.
+    #[allow(clippy::too_many_arguments)]
     pub fn encode_tonemap(
         &self,
         device: &wgpu::Device,
@@ -583,6 +591,35 @@ impl PostProcessSystem {
         output_view: &wgpu::TextureView,
         config: &RenderConfig,
         bloom_active: bool,
+    ) {
+        self.encode_tonemap_with_options(
+            device,
+            queue,
+            encoder,
+            targets,
+            output_view,
+            config,
+            bloom_active,
+            wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+            None,
+        );
+    }
+
+    /// Encodes `ToneMapCompositePass` with configurable `load_op` (`Clear` vs `Load`) and optional
+    /// physical-pixel [`ViewportRect`] (`set_viewport` + `set_scissor_rect`) for multi-viewport
+    /// compositing without wiping earlier viewports.
+    #[allow(clippy::too_many_arguments)]
+    pub fn encode_tonemap_with_options(
+        &self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        encoder: &mut wgpu::CommandEncoder,
+        targets: &RenderTargets,
+        output_view: &wgpu::TextureView,
+        config: &RenderConfig,
+        bloom_active: bool,
+        load_op: wgpu::LoadOp<wgpu::Color>,
+        viewport: Option<ViewportRect>,
     ) {
         let cfg = config.sanitized();
         let bloom_view = if bloom_active && !targets.bloom_mips.is_empty() {
@@ -647,7 +684,7 @@ impl PostProcessSystem {
                 depth_slice: None,
                 resolve_target: None,
                 ops: wgpu::Operations {
-                    load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+                    load: load_op,
                     store: wgpu::StoreOp::Store,
                 },
             })],
@@ -656,6 +693,17 @@ impl PostProcessSystem {
             occlusion_query_set: None,
             multiview_mask: None,
         });
+        if let Some(vp) = viewport {
+            pass.set_viewport(
+                vp.x as f32,
+                vp.y as f32,
+                vp.width as f32,
+                vp.height as f32,
+                0.0,
+                1.0,
+            );
+            pass.set_scissor_rect(vp.x, vp.y, vp.width, vp.height);
+        }
         pass.set_pipeline(&self.tonemap_pipeline);
         pass.set_bind_group(0, &bg, &[]);
         pass.draw(0..3, 0..1);

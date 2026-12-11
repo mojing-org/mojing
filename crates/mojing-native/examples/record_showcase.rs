@@ -31,11 +31,7 @@ const WIDTH: u32 = 800;
 const HEIGHT: u32 = 500;
 const FRAMES: usize = 180; // 3.0s @ 60fps seamless loop
 
-fn encode_loop(
-    out_dir: &Path,
-    stem: &str,
-    mut render_frame: impl FnMut(usize, f32) -> Vec<u8>,
-) {
+fn encode_loop(out_dir: &Path, stem: &str, mut render_frame: impl FnMut(usize, f32) -> Vec<u8>) {
     let mp4_path = out_dir.join(format!("{stem}.mp4"));
     let poster_path = out_dir.join(format!("{stem}.png"));
     let size_arg = format!("{WIDTH}x{HEIGHT}");
@@ -181,7 +177,9 @@ fn hook_fragment(f: PbrHookFragmentInput) -> PbrHookFragmentInput {
         },
     );
 
-    let plane_geo = r.engine.create_geometry(&GeometryData::plane(22.0, 22.0, 1, 1));
+    let plane_geo = r
+        .engine
+        .create_geometry(&GeometryData::plane(22.0, 22.0, 1, 1));
     let ground_mat = r.engine.create_pbr_material(PbrMaterialDesc {
         base_color: Vec4::new(0.42, 0.46, 0.54, 1.0),
         metallic: 0.08,
@@ -228,7 +226,9 @@ fn hook_fragment(f: PbrHookFragmentInput) -> PbrHookFragmentInput {
         uniforms: raw_u,
     }))
     .unwrap();
-    let sphere_geo = r.engine.create_geometry(&GeometryData::sphere(1.05, 40, 28));
+    let sphere_geo = r
+        .engine
+        .create_geometry(&GeometryData::sphere(1.05, 40, 28));
     let holo = r.engine.scene.create_node(11, 1, true);
     r.engine
         .scene
@@ -270,7 +270,9 @@ fn hook_fragment(f: PbrHookFragmentInput) -> PbrHookFragmentInput {
         uniforms: hook_u,
     }))
     .unwrap();
-    let wave_geo = r.engine.create_geometry(&GeometryData::plane(3.7, 3.7, 48, 48));
+    let wave_geo = r
+        .engine
+        .create_geometry(&GeometryData::plane(3.7, 3.7, 48, 48));
     let wave = r.engine.scene.create_node(12, 1, true);
     r.engine
         .scene
@@ -308,7 +310,11 @@ fn hook_fragment(f: PbrHookFragmentInput) -> PbrHookFragmentInput {
         if let Some(c) = r.engine.scene.cameras.get_mut(cam_key) {
             let yaw = phase.sin() * 0.24;
             c.look_at(
-                Vec3::new(yaw.sin() * 7.4, 2.7 + (phase * 2.0).sin() * 0.18, yaw.cos() * 7.4),
+                Vec3::new(
+                    yaw.sin() * 7.4,
+                    2.7 + (phase * 2.0).sin() * 0.18,
+                    yaw.cos() * 7.4,
+                ),
                 Vec3::new(0.0, -0.25, 0.0),
                 Vec3::Y,
             );
@@ -356,7 +362,9 @@ fn record_pbr_ibl(out_dir: &Path) {
         },
     });
 
-    let sphere_geo = r.engine.create_geometry(&GeometryData::sphere(0.62, 32, 24));
+    let sphere_geo = r
+        .engine
+        .create_geometry(&GeometryData::sphere(0.62, 32, 24));
     let mut next_id = 10u32;
     for row in 0..5 {
         let metallic = row as f32 / 4.0;
@@ -448,22 +456,27 @@ fn record_instancing_wave(out_dir: &Path) {
         },
     });
 
-    let cube_geo = r.engine.create_geometry(&GeometryData::box_mesh(0.52, 0.52, 0.52));
+    let cube_geo = r
+        .engine
+        .create_geometry(&GeometryData::box_mesh(0.52, 0.52, 0.52));
     let mat = r.engine.create_pbr_material(PbrMaterialDesc {
         base_color: Vec4::ONE,
         metallic: 0.8,
         roughness: 0.22,
         ..Default::default()
     });
-    let pool_key = r
-        .engine
-        .create_instanced_pool(100, cube_geo, mat, COUNT, TransformMode::Trs, true);
+    let pool_key =
+        r.engine
+            .create_instanced_pool(100, cube_geo, mat, COUNT, TransformMode::Trs, true);
     if let Some(pool) = r.engine.instanced_pools.get_mut(pool_key) {
         pool.set_active_count(COUNT).unwrap();
         for i in 0..COUNT {
             let gx = (i % SIDE) as f32 / SIDE as f32;
             let gz = (i / SIDE) as f32 / SIDE as f32;
-            let _ = pool.set_color(i, [0.96 - gx * 0.72, 0.48 + gz * 0.35, 0.18 + gx * 0.78, 1.0]);
+            let _ = pool.set_color(
+                i,
+                [0.96 - gx * 0.72, 0.48 + gz * 0.35, 0.18 + gx * 0.78, 1.0],
+            );
         }
     }
 
@@ -558,7 +571,9 @@ fn record_shadows_bloom(out_dir: &Path) {
         },
     });
 
-    let plane_geo = r.engine.create_geometry(&GeometryData::plane(24.0, 24.0, 1, 1));
+    let plane_geo = r
+        .engine
+        .create_geometry(&GeometryData::plane(24.0, 24.0, 1, 1));
     let ground_mat = r.engine.create_pbr_material(PbrMaterialDesc {
         base_color: Vec4::new(0.16, 0.18, 0.23, 1.0),
         metallic: 0.08,
@@ -592,7 +607,9 @@ fn record_shadows_bloom(out_dir: &Path) {
         .unwrap();
 
     // Central obsidian plinth & brushed-gold sculptural torus
-    let plinth_geo = r.engine.create_geometry(&GeometryData::box_mesh(2.6, 0.45, 2.6));
+    let plinth_geo = r
+        .engine
+        .create_geometry(&GeometryData::box_mesh(2.6, 0.45, 2.6));
     let plinth_mat = r.engine.create_pbr_material(PbrMaterialDesc {
         base_color: Vec4::new(0.1, 0.12, 0.17, 1.0),
         metallic: 0.35,
@@ -623,7 +640,9 @@ fn record_shadows_bloom(out_dir: &Path) {
         )
         .unwrap();
 
-    let torus_geo = r.engine.create_geometry(&GeometryData::torus(1.05, 0.34, 28, 64));
+    let torus_geo = r
+        .engine
+        .create_geometry(&GeometryData::torus(1.05, 0.34, 28, 64));
     let gold_mat = r.engine.create_pbr_material(PbrMaterialDesc {
         base_color: Vec4::new(0.95, 0.72, 0.28, 1.0),
         metallic: 0.92,
@@ -645,7 +664,9 @@ fn record_shadows_bloom(out_dir: &Path) {
         .unwrap();
 
     // Flanking columns to highlight soft shadow penumbras
-    let pillar_geo = r.engine.create_geometry(&GeometryData::box_mesh(0.75, 2.6, 0.75));
+    let pillar_geo = r
+        .engine
+        .create_geometry(&GeometryData::box_mesh(0.75, 2.6, 0.75));
     let pillar_mat = r.engine.create_pbr_material(PbrMaterialDesc {
         base_color: Vec4::new(0.76, 0.79, 0.85, 1.0),
         metallic: 0.18,
@@ -685,7 +706,9 @@ fn record_shadows_bloom(out_dir: &Path) {
     }
 
     // Orbiting HDR emissive orbs
-    let orb_geo = r.engine.create_geometry(&GeometryData::sphere(0.38, 32, 24));
+    let orb_geo = r
+        .engine
+        .create_geometry(&GeometryData::sphere(0.38, 32, 24));
     let amber_mat = r.engine.create_pbr_material(PbrMaterialDesc {
         base_color: Vec4::new(1.0, 0.72, 0.25, 1.0),
         emissive: Vec3::new(4.8, 2.5, 0.45),
@@ -746,14 +769,30 @@ fn record_shadows_bloom(out_dir: &Path) {
                 scale: Vec3::ONE,
             },
         );
-        let p1 = Vec3::new(phase.cos() * 2.9, 1.45 + (phase * 2.0).sin() * 0.45, phase.sin() * 2.9);
+        let p1 = Vec3::new(
+            phase.cos() * 2.9,
+            1.45 + (phase * 2.0).sin() * 0.45,
+            phase.sin() * 2.9,
+        );
         let p2 = Vec3::new(
             (phase + std::f32::consts::PI).cos() * 2.9,
             1.45 + (phase * 2.0).cos() * 0.45,
             (phase + std::f32::consts::PI).sin() * 2.9,
         );
-        let _ = r.engine.scene.set_transform(orb1, Transform { position: p1, ..Default::default() });
-        let _ = r.engine.scene.set_transform(orb2, Transform { position: p2, ..Default::default() });
+        let _ = r.engine.scene.set_transform(
+            orb1,
+            Transform {
+                position: p1,
+                ..Default::default()
+            },
+        );
+        let _ = r.engine.scene.set_transform(
+            orb2,
+            Transform {
+                position: p2,
+                ..Default::default()
+            },
+        );
         if let Some(l) = r.engine.scene.lights.get_mut(warm_point) {
             if let LightKind::Point { position, .. } = &mut l.kind {
                 *position = p1;
@@ -830,7 +869,9 @@ fn record_headless_pbr(out_dir: &Path) {
         },
     });
 
-    let plane_geo = r.engine.create_geometry(&GeometryData::plane(20.0, 20.0, 1, 1));
+    let plane_geo = r
+        .engine
+        .create_geometry(&GeometryData::plane(20.0, 20.0, 1, 1));
     let ground_mat = r.engine.create_pbr_material(PbrMaterialDesc {
         base_color: Vec4::new(0.11, 0.13, 0.18, 1.0),
         metallic: 0.12,
@@ -863,7 +904,9 @@ fn record_headless_pbr(out_dir: &Path) {
         )
         .unwrap();
 
-    let ped_geo = r.engine.create_geometry(&GeometryData::box_mesh(2.2, 0.32, 2.2));
+    let ped_geo = r
+        .engine
+        .create_geometry(&GeometryData::box_mesh(2.2, 0.32, 2.2));
     let ped_mat = r.engine.create_pbr_material(PbrMaterialDesc {
         base_color: Vec4::new(0.08, 0.1, 0.14, 1.0),
         metallic: 0.45,
@@ -894,7 +937,9 @@ fn record_headless_pbr(out_dir: &Path) {
         )
         .unwrap();
 
-    let sphere_geo = r.engine.create_geometry(&GeometryData::sphere(1.05, 48, 32));
+    let sphere_geo = r
+        .engine
+        .create_geometry(&GeometryData::sphere(1.05, 48, 32));
     let gold_mat = r.engine.create_pbr_material(PbrMaterialDesc {
         base_color: Vec4::new(0.95, 0.72, 0.28, 1.0),
         metallic: 0.92,
@@ -925,7 +970,9 @@ fn record_headless_pbr(out_dir: &Path) {
         )
         .unwrap();
 
-    let outer_geo = r.engine.create_geometry(&GeometryData::torus(1.62, 0.06, 20, 64));
+    let outer_geo = r
+        .engine
+        .create_geometry(&GeometryData::torus(1.62, 0.06, 20, 64));
     let outer_mat = r.engine.create_pbr_material(PbrMaterialDesc {
         base_color: Vec4::new(0.92, 0.38, 0.08, 1.0),
         metallic: 0.88,
@@ -946,7 +993,9 @@ fn record_headless_pbr(out_dir: &Path) {
         )
         .unwrap();
 
-    let inner_geo = r.engine.create_geometry(&GeometryData::torus(1.34, 0.045, 20, 64));
+    let inner_geo = r
+        .engine
+        .create_geometry(&GeometryData::torus(1.34, 0.045, 20, 64));
     let inner_mat = r.engine.create_pbr_material(PbrMaterialDesc {
         base_color: Vec4::new(0.22, 0.74, 0.97, 1.0),
         metallic: 0.65,
@@ -1022,8 +1071,12 @@ fn record_desktop_hierarchy(out_dir: &Path) {
         },
     });
 
-    let box_geo = r.engine.create_geometry(&GeometryData::box_mesh(1.5, 1.5, 1.5));
-    let torus_geo = r.engine.create_geometry(&GeometryData::torus(0.5, 0.17, 24, 36));
+    let box_geo = r
+        .engine
+        .create_geometry(&GeometryData::box_mesh(1.5, 1.5, 1.5));
+    let torus_geo = r
+        .engine
+        .create_geometry(&GeometryData::torus(0.5, 0.17, 24, 36));
     let cube_mat = r.engine.create_pbr_material(PbrMaterialDesc {
         base_color: Vec4::new(0.24, 0.62, 0.98, 1.0),
         metallic: 0.65,

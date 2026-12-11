@@ -76,6 +76,218 @@ pub struct LightRecord {
     pub kind: LightKind,
 }
 
+/// Complete light specification produced by [`LightBuilder`] and accepted by `Engine::spawn_light`.
+#[derive(Debug, Copy, Clone, PartialEq)]
+pub struct LightSpec {
+    /// Analytical light type and parameters.
+    pub kind: LightKind,
+    /// Whether the light is enabled for shading.
+    pub enabled: bool,
+    /// Optional directional shadow configuration applied automatically by `Engine::spawn_light`.
+    pub shadow_config: Option<DirectionalShadowConfig>,
+}
+
+/// Consuming fluent builder for analytical scene lights (`Directional`, `Point`, and `Spot`).
+///
+/// # Direction Conventions
+/// - [`LightBuilder::directional`]: vector pointing **toward** the light source (normalized; zero
+///   or non-finite vectors fall back to `+Y`).
+/// - [`LightBuilder::spot`]: emission direction the spotlight points **toward** (normalized; zero
+///   or non-finite vectors fall back to `-Y`).
+#[derive(Debug, Copy, Clone, PartialEq)]
+pub struct LightBuilder {
+    kind: LightKind,
+    enabled: bool,
+    shadow_config: Option<DirectionalShadowConfig>,
+}
+
+impl LightBuilder {
+    /// Creates a directional light whose vector points **toward** the light source.
+    ///
+    /// Zero or non-finite directions fall back to `Vec3::Y`.
+    pub fn directional(direction_toward_light: impl Into<Vec3>) -> Self {
+        let raw = direction_toward_light.into();
+        let direction = if raw.is_finite() {
+            raw.normalize_or(Vec3::Y)
+        } else {
+            Vec3::Y
+        };
+        Self {
+            kind: LightKind::Directional {
+                direction,
+                color: Vec3::ONE,
+                intensity: 1.0,
+                cast_shadow: false,
+            },
+            enabled: true,
+            shadow_config: None,
+        }
+    }
+
+    /// Creates an omnidirectional point light at `position`.
+    pub fn point(position: impl Into<Vec3>) -> Self {
+        Self {
+            kind: LightKind::Point {
+                position: position.into(),
+                color: Vec3::ONE,
+                intensity: 1.0,
+                range: 0.0,
+            },
+            enabled: true,
+            shadow_config: None,
+        }
+    }
+
+    /// Creates a conical spotlight at `position` shining along `emission_direction`.
+    ///
+    /// Zero or non-finite emission directions fall back to `Vec3::NEG_Y`.
+    pub fn spot(position: impl Into<Vec3>, emission_direction: impl Into<Vec3>) -> Self {
+        let raw = emission_direction.into();
+        let direction = if raw.is_finite() {
+            raw.normalize_or(Vec3::NEG_Y)
+        } else {
+            Vec3::NEG_Y
+        };
+        let default_inner = 0.25_f32.cos();
+        let default_outer = 0.5_f32.cos();
+        Self {
+            kind: LightKind::Spot {
+                position: position.into(),
+                direction,
+                color: Vec3::ONE,
+                intensity: 1.0,
+                range: 0.0,
+                inner_cone_cos: default_inner,
+                outer_cone_cos: default_outer,
+            },
+            enabled: true,
+            shadow_config: None,
+        }
+    }
+
+    /// Sets the linear RGB light color.
+    pub fn color(mut self, color: impl Into<Vec3>) -> Self {
+        let c = color.into();
+        match &mut self.kind {
+            LightKind::Directional { color, .. }
+            | LightKind::Point { color, .. }
+            | LightKind::Spot { color, .. } => *color = c,
+        }
+        self
+    }
+
+    /// Sets the radiance / luminous intensity (clamped `>= 0.0`; non-finite inputs fall back to `1.0`).
+    pub fn intensity(mut self, intensity: f32) -> Self {
+        let v = if intensity.is_finite() {
+            intensity.max(0.0)
+        } else {
+            1.0
+        };
+        match &mut self.kind {
+            LightKind::Directional { intensity, .. }
+            | LightKind::Point { intensity, .. }
+            | LightKind::Spot { intensity, .. } => *intensity = v,
+        }
+        self
+    }
+
+    /// Sets the maximum attenuation distance for `Point` and `Spot` lights (`<= 0.0` means unbounded).
+    ///
+    /// No-op on `Directional` lights.
+    pub fn range(mut self, range: f32) -> Self {
+        let v = if range.is_finite() {
+            range.max(0.0)
+        } else {
+            0.0
+        };
+        match &mut self.kind {
+            LightKind::Point { range, .. } | LightKind::Spot { range, .. } => *range = v,
+            LightKind::Directional { .. } => {}
+        }
+        self
+    }
+
+    /// Sets the inner and outer half-angles (in radians) for a `Spot` light.
+    ///
+    /// Clamps `0 <= inner <= outer <= FRAC_PI_2` and stores their cosines. No-op on `Directional`
+    /// and `Point` lights.
+    pub fn cone(mut self, inner_rad: f32, outer_rad: f32) -> Self {
+        if let LightKind::Spot {
+            inner_cone_cos,
+            outer_cone_cos,
+            ..
+        } = &mut self.kind
+        {
+            let max_angle = std::f32::consts::FRAC_PI_2;
+            let inner = if inner_rad.is_finite() {
+                inner_rad.clamp(0.0, max_angle)
+            } else {
+                0.0
+            };
+            let outer = if outer_rad.is_finite() {
+                outer_rad.clamp(inner, max_angle)
+            } else {
+                inner
+            };
+            *inner_cone_cos = inner.cos();
+            *outer_cone_cos = outer.cos();
+        }
+        self
+    }
+
+    /// Enables or disables shadow-map casting on a `Directional` light.
+    ///
+    /// No-op on `Point` and `Spot` lights.
+    pub fn cast_shadow(mut self, enabled: bool) -> Self {
+        if let LightKind::Directional { cast_shadow, .. } = &mut self.kind {
+            *cast_shadow = enabled;
+        }
+        self
+    }
+
+    /// Attaches a [`DirectionalShadowConfig`] and enables `cast_shadow = true` on a `Directional` light.
+    ///
+    /// Applied automatically when spawned via `Engine::spawn_light`. No-op on `Point` and `Spot` lights.
+    pub fn shadow(mut self, config: DirectionalShadowConfig) -> Self {
+        if let LightKind::Directional { cast_shadow, .. } = &mut self.kind {
+            *cast_shadow = true;
+            self.shadow_config = Some(config.sanitized());
+        }
+        self
+    }
+
+    /// Sets whether this light starts enabled (`true` by default).
+    pub fn enabled(mut self, enabled: bool) -> Self {
+        self.enabled = enabled;
+        self
+    }
+
+    /// Consumes the builder and produces a [`LightSpec`].
+    pub fn build(self) -> LightSpec {
+        LightSpec {
+            kind: self.kind,
+            enabled: self.enabled,
+            shadow_config: self.shadow_config,
+        }
+    }
+
+    /// Consumes the builder and produces a [`LightRecord`] directly for manual `LightPool::insert`.
+    pub fn build_record(self, client_id: u32) -> LightRecord {
+        LightRecord {
+            client_id,
+            enabled: self.enabled,
+            kind: self.kind,
+        }
+    }
+}
+
+impl From<LightBuilder> for LightSpec {
+    #[inline]
+    fn from(builder: LightBuilder) -> Self {
+        builder.build()
+    }
+}
+
 /// GPU-packed directional light entry (`32` bytes, 16-byte WGSL aligned).
 ///
 /// Matches `DirectionalLightGpu` in `common/frame.wgsl`:
@@ -396,5 +608,105 @@ mod tests {
         assert_eq!(gpu.counts[1], 1);
         assert!(gpu.punctual_lights[0].cone_params[2].is_finite());
         assert_eq!(gpu.punctual_lights[0].direction_type[3], 1.0);
+    }
+
+    #[test]
+    fn light_builder_directional_normalizes_toward_light_and_applies_shadow() {
+        let cfg = DirectionalShadowConfig {
+            map_size: 1024,
+            ..DirectionalShadowConfig::default()
+        };
+        let spec = LightBuilder::directional([3.0, 4.0, 0.0])
+            .color([1.0, 0.9, 0.8])
+            .intensity(3.5)
+            .range(99.0) // no-op on Directional
+            .cone(0.2, 0.5) // no-op on Directional
+            .shadow(cfg)
+            .build();
+
+        assert!(spec.enabled);
+        assert!(spec.shadow_config.is_some());
+        assert_eq!(spec.shadow_config.unwrap().map_size, 1024);
+        match spec.kind {
+            LightKind::Directional {
+                direction,
+                color,
+                intensity,
+                cast_shadow,
+            } => {
+                assert!((direction - Vec3::new(0.6, 0.8, 0.0)).length() < 1e-5);
+                assert_eq!(color, Vec3::new(1.0, 0.9, 0.8));
+                assert_eq!(intensity, 3.5);
+                assert!(cast_shadow);
+            }
+            other => panic!("expected directional light, got {other:?}"),
+        }
+
+        // Zero and non-finite directions fall back to +Y.
+        let fallback_zero = LightBuilder::directional(Vec3::ZERO).build();
+        let fallback_nan = LightBuilder::directional(Vec3::new(f32::NAN, 1.0, 0.0)).build();
+        for s in [fallback_zero, fallback_nan] {
+            match s.kind {
+                LightKind::Directional { direction, .. } => assert_eq!(direction, Vec3::Y),
+                other => panic!("expected directional light, got {other:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn light_builder_point_and_spot_semantics() {
+        let point = LightBuilder::point([1.0, 2.0, 3.0])
+            .color([0.5, 0.6, 0.7])
+            .intensity(-2.0) // clamped to 0.0
+            .range(15.0)
+            .cast_shadow(true) // no-op on Point
+            .shadow(DirectionalShadowConfig::default()) // no-op on Point
+            .enabled(false)
+            .build();
+
+        assert!(!point.enabled);
+        assert!(point.shadow_config.is_none());
+        match point.kind {
+            LightKind::Point {
+                position,
+                color,
+                intensity,
+                range,
+            } => {
+                assert_eq!(position, Vec3::new(1.0, 2.0, 3.0));
+                assert_eq!(color, Vec3::new(0.5, 0.6, 0.7));
+                assert_eq!(intensity, 0.0);
+                assert_eq!(range, 15.0);
+            }
+            other => panic!("expected point light, got {other:?}"),
+        }
+
+        // Spot emission direction fallback (-Y) and cone clamping (inner <= outer <= PI/2).
+        let spot = LightBuilder::spot([0.0, 5.0, 0.0], Vec3::ZERO)
+            .range(25.0)
+            .cone(0.8, 0.3) // outer < inner => outer clamped to inner
+            .cast_shadow(true) // no-op on Spot
+            .build_record(42);
+
+        assert_eq!(spot.client_id, 42);
+        assert!(spot.enabled);
+        match spot.kind {
+            LightKind::Spot {
+                position,
+                direction,
+                range,
+                inner_cone_cos,
+                outer_cone_cos,
+                ..
+            } => {
+                assert_eq!(position, Vec3::new(0.0, 5.0, 0.0));
+                assert_eq!(direction, Vec3::NEG_Y);
+                assert_eq!(range, 25.0);
+                let expected_cos = 0.8_f32.cos();
+                assert!((inner_cone_cos - expected_cos).abs() < 1e-5);
+                assert!((outer_cone_cos - expected_cos).abs() < 1e-5);
+            }
+            other => panic!("expected spot light, got {other:?}"),
+        }
     }
 }

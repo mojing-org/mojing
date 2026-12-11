@@ -1,0 +1,20 @@
+[package]
+name = "mojing-studio"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Native desktop 3D inspector & studio client for the Mojing rendering engine (pure egui + wgpu 31)."
+
+[dependencies]
+mojing = { path = "../../crates/mojing", features = ["window"] }
+glam.workspace = true
+wgpu.workspace = true
+egui = { version = "0.37", features = ["default_fonts"] }
+egui-winit = "0.37"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+muda = "0.17"

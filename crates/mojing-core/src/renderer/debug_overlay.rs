@@ -49,7 +49,11 @@ impl DebugOverlay {
         depth_format: wgpu::TextureFormat,
     ) -> Self {
         let wgsl = shaders
-            .preprocess_source("debug_lines.wgsl", crate::include_wgsl!("debug_lines.wgsl"), &[])
+            .preprocess_source(
+                "debug_lines.wgsl",
+                crate::include_wgsl!("debug_lines.wgsl"),
+                &[],
+            )
             .expect("debug_lines.wgsl must preprocess cleanly");
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("mojing.debug_lines_wgsl"),
@@ -161,20 +165,104 @@ impl DebugOverlay {
 
         let verts = [
             // Near plane (4 edges)
-            LineVertexGpu { position: n0, color: near_col }, LineVertexGpu { position: n1, color: near_col },
-            LineVertexGpu { position: n1, color: near_col }, LineVertexGpu { position: n2, color: near_col },
-            LineVertexGpu { position: n2, color: near_col }, LineVertexGpu { position: n3, color: near_col },
-            LineVertexGpu { position: n3, color: near_col }, LineVertexGpu { position: n0, color: near_col },
+            LineVertexGpu {
+                position: n0,
+                color: near_col,
+            },
+            LineVertexGpu {
+                position: n1,
+                color: near_col,
+            },
+            LineVertexGpu {
+                position: n1,
+                color: near_col,
+            },
+            LineVertexGpu {
+                position: n2,
+                color: near_col,
+            },
+            LineVertexGpu {
+                position: n2,
+                color: near_col,
+            },
+            LineVertexGpu {
+                position: n3,
+                color: near_col,
+            },
+            LineVertexGpu {
+                position: n3,
+                color: near_col,
+            },
+            LineVertexGpu {
+                position: n0,
+                color: near_col,
+            },
             // Far plane (4 edges)
-            LineVertexGpu { position: f0, color: far_col }, LineVertexGpu { position: f1, color: far_col },
-            LineVertexGpu { position: f1, color: far_col }, LineVertexGpu { position: f2, color: far_col },
-            LineVertexGpu { position: f2, color: far_col }, LineVertexGpu { position: f3, color: far_col },
-            LineVertexGpu { position: f3, color: far_col }, LineVertexGpu { position: f0, color: far_col },
+            LineVertexGpu {
+                position: f0,
+                color: far_col,
+            },
+            LineVertexGpu {
+                position: f1,
+                color: far_col,
+            },
+            LineVertexGpu {
+                position: f1,
+                color: far_col,
+            },
+            LineVertexGpu {
+                position: f2,
+                color: far_col,
+            },
+            LineVertexGpu {
+                position: f2,
+                color: far_col,
+            },
+            LineVertexGpu {
+                position: f3,
+                color: far_col,
+            },
+            LineVertexGpu {
+                position: f3,
+                color: far_col,
+            },
+            LineVertexGpu {
+                position: f0,
+                color: far_col,
+            },
             // Connecting rays (4 edges)
-            LineVertexGpu { position: n0, color: edge_col }, LineVertexGpu { position: f0, color: edge_col },
-            LineVertexGpu { position: n1, color: edge_col }, LineVertexGpu { position: f1, color: edge_col },
-            LineVertexGpu { position: n2, color: edge_col }, LineVertexGpu { position: f2, color: edge_col },
-            LineVertexGpu { position: n3, color: edge_col }, LineVertexGpu { position: f3, color: edge_col },
+            LineVertexGpu {
+                position: n0,
+                color: edge_col,
+            },
+            LineVertexGpu {
+                position: f0,
+                color: edge_col,
+            },
+            LineVertexGpu {
+                position: n1,
+                color: edge_col,
+            },
+            LineVertexGpu {
+                position: f1,
+                color: edge_col,
+            },
+            LineVertexGpu {
+                position: n2,
+                color: edge_col,
+            },
+            LineVertexGpu {
+                position: f2,
+                color: edge_col,
+            },
+            LineVertexGpu {
+                position: n3,
+                color: edge_col,
+            },
+            LineVertexGpu {
+                position: f3,
+                color: edge_col,
+            },
         ];
         queue.write_buffer(&self.vertex_buf, 0, bytemuck::cast_slice(&verts));
     }

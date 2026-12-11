@@ -186,56 +186,30 @@ pub enum DecodedCommand {
         visible: bool,
     },
     /// Destroys a scene node (`opcode::DESTROY_NODE`).
-    DestroyNode {
-        client_id: u32,
-    },
+    DestroyNode { client_id: u32 },
     /// Reparents `child_id` under `parent_id`, or detaches it to root if `None` (`opcode::SET_PARENT`).
     SetParent {
         child_id: u32,
         parent_id: Option<u32>,
     },
     /// Updates a node's local TRS transform (`opcode::SET_TRANSFORM_TRS`).
-    SetTransformTrs {
-        node_id: u32,
-        transform: Transform,
-    },
+    SetTransformTrs { node_id: u32, transform: Transform },
     /// Toggles a node's local visibility flag (`opcode::SET_VISIBLE`).
-    SetVisible {
-        node_id: u32,
-        visible: bool,
-    },
+    SetVisible { node_id: u32, visible: bool },
     /// Sets a node's 32-bit visibility layer bitmask (`opcode::SET_LAYERS`).
-    SetLayers {
-        node_id: u32,
-        layers: u32,
-    },
+    SetLayers { node_id: u32, layers: u32 },
     /// Configures the scene background mode (`opcode::SET_BACKGROUND_COLOR` / `SET_BACKGROUND_MODE`).
-    SetBackground {
-        mode: BackgroundMode,
-    },
+    SetBackground { mode: BackgroundMode },
     /// Registers a new camera (`opcode::CREATE_CAMERA`).
-    CreateCamera {
-        cam_id: u32,
-        camera: CameraRecord,
-    },
+    CreateCamera { cam_id: u32, camera: CameraRecord },
     /// Updates an existing camera's projection, pose, and layers (`opcode::UPDATE_CAMERA`).
-    UpdateCamera {
-        cam_id: u32,
-        camera: CameraRecord,
-    },
+    UpdateCamera { cam_id: u32, camera: CameraRecord },
     /// Destroys a camera (`opcode::DESTROY_CAMERA`).
-    DestroyCamera {
-        cam_id: u32,
-    },
+    DestroyCamera { cam_id: u32 },
     /// Uploads validated interleaved `VertexPbr` geometry (`opcode::CREATE_GEOMETRY`).
-    CreateGeometry {
-        geo_id: u32,
-        data: GeometryData,
-    },
+    CreateGeometry { geo_id: u32, data: GeometryData },
     /// Destroys a geometry handle (`opcode::DESTROY_GEOMETRY`).
-    DestroyGeometry {
-        geo_id: u32,
-    },
+    DestroyGeometry { geo_id: u32 },
     /// Binds a geometry and material to a node (`opcode::ATTACH_MESH`).
     AttachMesh {
         node_id: u32,
@@ -244,13 +218,9 @@ pub enum DecodedCommand {
         flags: u32,
     },
     /// Detaches any bound mesh from a node (`opcode::DETACH_MESH`).
-    DetachMesh {
-        node_id: u32,
-    },
+    DetachMesh { node_id: u32 },
     /// Destroys a texture created via `Engine::create_texture_rgba8` (`opcode::DESTROY_TEXTURE`).
-    DestroyTexture {
-        tex_id: u32,
-    },
+    DestroyTexture { tex_id: u32 },
     /// Creates an unlit baseline material (`opcode::CREATE_BASIC_MATERIAL`).
     CreateBasicMaterial {
         mat_id: u32,
@@ -267,9 +237,7 @@ pub enum DecodedCommand {
         material: WirePbrMaterial,
     },
     /// Destroys a material (`opcode::DESTROY_MATERIAL`).
-    DestroyMaterial {
-        mat_id: u32,
-    },
+    DestroyMaterial { mat_id: u32 },
     /// Updates one `vec4<f32>` uniform slot on a `CustomShaderMaterial` (`opcode::UPDATE_CUSTOM_UNIFORM`).
     UpdateCustomUniform {
         mat_id: u32,
@@ -289,14 +257,9 @@ pub enum DecodedCommand {
         kind: LightKind,
     },
     /// Destroys an analytical light (`opcode::DESTROY_LIGHT`).
-    DestroyLight {
-        light_id: u32,
-    },
+    DestroyLight { light_id: u32 },
     /// Updates scene IBL intensity and Y-axis rotation (`opcode::SET_ENV_PARAMS`).
-    SetEnvParams {
-        intensity: f32,
-        rotation_rad: f32,
-    },
+    SetEnvParams { intensity: f32, rotation_rad: f32 },
     /// Allocates a new GPU-driven instanced object pool (`opcode::CREATE_INSTANCED_POOL`).
     CreateInstancedPool {
         pool_id: u32,
@@ -307,15 +270,9 @@ pub enum DecodedCommand {
         gpu_culling: bool,
     },
     /// Grows an instanced pool's capacity while preserving existing slots (`opcode::RESERVE_INSTANCED_POOL`).
-    ReserveInstancedPool {
-        pool_id: u32,
-        new_capacity: u32,
-    },
+    ReserveInstancedPool { pool_id: u32, new_capacity: u32 },
     /// Sets the active instance count of an instanced pool (`opcode::SET_POOL_COUNT`).
-    SetPoolCount {
-        pool_id: u32,
-        active_count: u32,
-    },
+    SetPoolCount { pool_id: u32, active_count: u32 },
     /// Marks a channel-masked instance range dirty for partial GPU upload (`opcode::MARK_POOL_DIRTY_RANGE`).
     MarkPoolDirtyRange {
         pool_id: u32,
@@ -332,27 +289,18 @@ pub enum DecodedCommand {
         shadow_flags: u32,
     },
     /// Destroys an instanced object pool and releases its GPU buffers (`opcode::DESTROY_INSTANCED_POOL`).
-    DestroyInstancedPool {
-        pool_id: u32,
-    },
+    DestroyInstancedPool { pool_id: u32 },
     /// Updates shadow flags on a node's attached mesh (`opcode::SET_MESH_FLAGS`).
-    SetMeshFlags {
-        node_id: u32,
-        flags: u32,
-    },
+    SetMeshFlags { node_id: u32, flags: u32 },
     /// Configures directional light shadow frustum bounds, resolution, and biases (`opcode::SET_LIGHT_SHADOW`).
     SetLightShadow {
         light_id: u32,
         config: DirectionalShadowConfig,
     },
     /// Updates global HDR/MSAA/Bloom/ToneMapping configuration (`opcode::SET_RENDER_CONFIG`).
-    SetRenderConfig {
-        config: RenderConfig,
-    },
+    SetRenderConfig { config: RenderConfig },
     /// Toggles debug frustum-culling freeze mode (`opcode::SET_FREEZE_CULLING`).
-    SetFreezeCulling {
-        enabled: bool,
-    },
+    SetFreezeCulling { enabled: bool },
 }
 
 /// Bounds-checked little-endian binary reader operating over a command stream or packet payload.
@@ -636,7 +584,9 @@ pub fn decode_command_stream(bytes: &[u8]) -> MojingResult<Vec<DecodedCommand>> 
                 let idx_count = p.read_u32()? as usize;
                 let vert_bytes_len = vert_count
                     .checked_mul(std::mem::size_of::<VertexPbr>())
-                    .ok_or_else(|| MojingError::CommandDecodeError("vertex size overflow".into()))?;
+                    .ok_or_else(|| {
+                        MojingError::CommandDecodeError("vertex size overflow".into())
+                    })?;
                 let idx_bytes_len = idx_count
                     .checked_mul(4)
                     .ok_or_else(|| MojingError::CommandDecodeError("index size overflow".into()))?;

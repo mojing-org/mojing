@@ -119,7 +119,10 @@ fn golden_10k_gpu_driven_instancing_culling_parity_and_reserve() {
     let stats_culled = renderer.engine.frame_stats();
 
     assert_eq!(stats_culled.total_instances, 10_000);
-    assert_eq!(stats_culled.draw_calls, 1, "10,000 instances must render in 1 indirect draw call");
+    assert_eq!(
+        stats_culled.draw_calls, 1,
+        "10,000 instances must render in 1 indirect draw call"
+    );
     assert!(
         stats_culled.visible_instances > 0 && stats_culled.visible_instances < 10_000,
         "Expected partial frustum culling, got visible_instances={}",

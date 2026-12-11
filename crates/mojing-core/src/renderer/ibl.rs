@@ -217,14 +217,15 @@ impl IblGenerator {
             bind_group_layouts: &[Some(&irradiance_bgl)],
             immediate_size: 0,
         });
-        let irradiance_pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-            label: Some("mojing.ibl_irradiance_pipeline"),
-            layout: Some(&irradiance_pl),
-            module: &irradiance_shader,
-            entry_point: Some("cs_irradiance"),
-            compilation_options: wgpu::PipelineCompilationOptions::default(),
-            cache: None,
-        });
+        let irradiance_pipeline =
+            device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+                label: Some("mojing.ibl_irradiance_pipeline"),
+                layout: Some(&irradiance_pl),
+                module: &irradiance_shader,
+                entry_point: Some("cs_irradiance"),
+                compilation_options: wgpu::PipelineCompilationOptions::default(),
+                cache: None,
+            });
 
         // 3. Prefilter (`@binding(0)` env Cube, `@binding(1)` sampler, `@binding(2)` mip storage, `@binding(3)` params uniform)
         let prefilter_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -262,9 +263,10 @@ impl IblGenerator {
                     ty: wgpu::BindingType::Buffer {
                         ty: wgpu::BufferBindingType::Uniform,
                         has_dynamic_offset: false,
-                        min_binding_size: std::num::NonZeroU64::new(
-                            std::mem::size_of::<PrefilterParamsGpu>() as u64,
-                        ),
+                        min_binding_size: std::num::NonZeroU64::new(std::mem::size_of::<
+                            PrefilterParamsGpu,
+                        >()
+                            as u64),
                     },
                     count: None,
                 },

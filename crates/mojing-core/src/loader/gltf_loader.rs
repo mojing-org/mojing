@@ -67,6 +67,22 @@ pub fn load_glb_into_engine(
     bytes: &[u8],
     next_client_id: &mut u32,
 ) -> MojingResult<GltfImportResult> {
+    load_glb_into_engine_with_allocator(engine, bytes, &mut |_engine| Ok(alloc_id(next_client_id)))
+}
+
+/// Variant of [`load_glb_into_engine`] accepting a fallible client-ID allocator closure.
+///
+/// Used by `Engine::load_glb` so imported glTF nodes share the engine's auto `client_id`
+/// namespace (`[0x8000_0000, u32::MAX - 1]`), skip occupied IDs in `ClientIdTable`, and return
+/// `MojingError::OutOfBounds` instead of saturating at `u32::MAX`.
+pub fn load_glb_into_engine_with_allocator<F>(
+    engine: &mut Engine,
+    bytes: &[u8],
+    alloc_client_id: &mut F,
+) -> MojingResult<GltfImportResult>
+where
+    F: FnMut(&mut Engine) -> MojingResult<u32>,
+{
     let (doc, buffers, images) = gltf::import_slice(bytes)
         .map_err(|e| MojingError::AssetDecodeError(format!("Invalid glTF/GLB binary: {e}")))?;
 
@@ -186,9 +202,11 @@ pub fn load_glb_into_engine(
     let default_mat = engine.create_pbr_material(PbrMaterialDesc::default());
 
     // Create a synthetic root wrapper node for the imported GLB
-    let root_client_id = alloc_id(next_client_id);
+    let root_client_id = alloc_client_id(engine)?;
     let root_node = engine.scene.create_node(root_client_id, 1, true);
-    engine.scene.set_node_name(root_node, Some("gltf_root".into()));
+    engine
+        .scene
+        .set_node_name(root_node, Some("gltf_root".into()));
     engine.id_table.nodes.insert(root_client_id, root_node);
 
     let mut imported_nodes = vec![ImportedNodeInfo {
@@ -209,7 +227,7 @@ pub fn load_glb_into_engine(
                 &top_node,
                 root_node,
                 root_client_id,
-                next_client_id,
+                alloc_client_id,
                 &mut imported_nodes,
             )?;
         }
@@ -229,7 +247,7 @@ pub fn load_glb_into_engine(
 /// contains multiple primitives (e.g., distinct materials per sub-mesh), each primitive becomes a
 /// child node named `"<node>_prim_<i>"` inheriting `node_key`'s transform.
 #[allow(clippy::too_many_arguments)]
-fn import_node_recursive(
+fn import_node_recursive<F>(
     engine: &mut Engine,
     buffers: &[gltf::buffer::Data],
     mat_keys: &[MaterialKey],
@@ -237,10 +255,13 @@ fn import_node_recursive(
     gltf_node: &gltf::Node<'_>,
     parent_key: NodeKey,
     parent_client_id: u32,
-    next_client_id: &mut u32,
+    alloc_client_id: &mut F,
     out_nodes: &mut Vec<ImportedNodeInfo>,
-) -> MojingResult<()> {
-    let client_id = alloc_id(next_client_id);
+) -> MojingResult<()>
+where
+    F: FnMut(&mut Engine) -> MojingResult<u32>,
+{
+    let client_id = alloc_client_id(engine)?;
     let node_key = engine.scene.create_node(client_id, 1, true);
     let name = gltf_node.name().map(str::to_string);
     engine.scene.set_node_name(node_key, name.clone());
@@ -276,9 +297,8 @@ fn import_node_recursive(
             };
             let positions: Vec<[f32; 3]> = pos_iter.collect();
             let normals: Option<Vec<[f32; 3]>> = reader.read_normals().map(|it| it.collect());
-            let uvs: Option<Vec<[f32; 2]>> = reader
-                .read_tex_coords(0)
-                .map(|tc| tc.into_f32().collect());
+            let uvs: Option<Vec<[f32; 2]>> =
+                reader.read_tex_coords(0).map(|tc| tc.into_f32().collect());
             let tangents: Option<Vec<[f32; 4]>> = reader.read_tangents().map(|it| it.collect());
             let indices: Option<Vec<u32>> =
                 reader.read_indices().map(|idx| idx.into_u32().collect());
@@ -307,12 +327,9 @@ fn import_node_recursive(
             if primitives.len() == 1 {
                 engine.scene.attach_mesh(node_key, Some(attachment))?;
             } else {
-                let sub_id = alloc_id(next_client_id);
+                let sub_id = alloc_client_id(engine)?;
                 let sub_key = engine.scene.create_node(sub_id, 1, true);
-                let sub_name = format!(
-                    "{}_prim_{prim_idx}",
-                    gltf_node.name().unwrap_or("mesh")
-                );
+                let sub_name = format!("{}_prim_{prim_idx}", gltf_node.name().unwrap_or("mesh"));
                 engine.scene.set_node_name(sub_key, Some(sub_name.clone()));
                 engine.id_table.nodes.insert(sub_id, sub_key);
                 engine.scene.set_parent(sub_key, Some(node_key))?;
@@ -336,7 +353,7 @@ fn import_node_recursive(
             &child,
             node_key,
             client_id,
-            next_client_id,
+            alloc_client_id,
             out_nodes,
         )?;
     }

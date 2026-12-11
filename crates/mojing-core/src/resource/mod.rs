@@ -5,6 +5,8 @@
 //! `MaterialKey`, `TextureKey`). Generational keys prevent ABA / use-after-free bugs when slots
 //! are recycled after resource destruction.
 
+/// Fluent builders for CPU-side material descriptors.
+pub mod builder;
 /// Dual-mode Custom WGSL materials (Raw WGSL & PBR Hook) with non-destructive validation.
 pub mod custom_material;
 /// Metallic-Roughness PBR material descriptors, GPU uniforms, and bind-group management.
@@ -15,6 +17,7 @@ pub mod texture;
 use glam::Vec4;
 use slotmap::new_key_type;
 
+pub use builder::PbrMaterialBuilder;
 pub use material::{AlphaMode, MaterialRecord, PbrMaterialDesc, PbrMaterialUniformGpu};
 pub use texture::{TextureColorSpace, TextureManager, TextureRecord};
 

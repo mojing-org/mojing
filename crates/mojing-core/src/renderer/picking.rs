@@ -298,8 +298,14 @@ mod tests {
         assert_eq!(clamp_pick_rect(10, 100, 5, 5, 100, 100), None);
         assert_eq!(clamp_pick_rect(10, 10, 0, 5, 100, 100), None);
         assert_eq!(clamp_pick_rect(10, 10, 5, 0, 100, 100), None);
-        assert_eq!(clamp_pick_rect(90, 85, 50, 40, 100, 100), Some((90, 85, 10, 15)));
-        assert_eq!(clamp_pick_rect(10, 20, 30, 40, 100, 100), Some((10, 20, 30, 40)));
+        assert_eq!(
+            clamp_pick_rect(90, 85, 50, 40, 100, 100),
+            Some((90, 85, 10, 15))
+        );
+        assert_eq!(
+            clamp_pick_rect(10, 20, 30, 40, 100, 100),
+            Some((10, 20, 30, 40))
+        );
     }
 
     #[test]

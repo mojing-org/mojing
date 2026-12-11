@@ -44,6 +44,11 @@ pub mod mega_buffer;
 pub mod picking;
 pub mod postprocess;
 pub mod shadow;
+mod spawn;
+pub mod target;
+
+pub use spawn::MeshOptions;
+pub use target::{OffscreenTarget, ViewportRect, ViewportTransients};
 
 use std::collections::HashMap;
 use std::num::NonZeroU64;
@@ -347,7 +352,7 @@ impl Engine {
                         ty: wgpu::BufferBindingType::Uniform,
                         has_dynamic_offset: false,
                         min_binding_size: NonZeroU64::new(
-                            std::mem::size_of::<FrameUniformGpu>() as u64,
+                            std::mem::size_of::<FrameUniformGpu>() as u64
                         ),
                     },
                     count: None,
@@ -407,7 +412,7 @@ impl Engine {
                         ty: wgpu::BufferBindingType::Uniform,
                         has_dynamic_offset: false,
                         min_binding_size: NonZeroU64::new(
-                            std::mem::size_of::<ShadowUniformGpu>() as u64,
+                            std::mem::size_of::<ShadowUniformGpu>() as u64
                         ),
                     },
                     count: None,
@@ -504,9 +509,10 @@ impl Engine {
                         ty: wgpu::BindingType::Buffer {
                             ty: wgpu::BufferBindingType::Uniform,
                             has_dynamic_offset: false,
-                            min_binding_size: NonZeroU64::new(
-                                std::mem::size_of::<PbrMaterialUniformGpu>() as u64,
-                            ),
+                            min_binding_size: NonZeroU64::new(std::mem::size_of::<
+                                PbrMaterialUniformGpu,
+                            >()
+                                as u64),
                         },
                         count: None,
                     },
@@ -548,7 +554,7 @@ impl Engine {
                         ty: wgpu::BufferBindingType::Storage { read_only: true },
                         has_dynamic_offset: false,
                         min_binding_size: NonZeroU64::new(
-                            std::mem::size_of::<ObjectGpuData>() as u64,
+                            std::mem::size_of::<ObjectGpuData>() as u64
                         ),
                     },
                     count: None,
@@ -935,7 +941,10 @@ impl Engine {
     /// Looks up an [`InstancedPoolRecord`] mutably by its TypeScript/client numeric ID.
     ///
     /// Used by downstream WASM bindings to expose zero-copy linear-memory pointers to the pool's SoA buffers.
-    pub fn get_pool_by_client_id_mut(&mut self, client_id: u32) -> Option<&mut InstancedPoolRecord> {
+    pub fn get_pool_by_client_id_mut(
+        &mut self,
+        client_id: u32,
+    ) -> Option<&mut InstancedPoolRecord> {
         let &key = self.id_table.instanced_pools.get(&client_id)?;
         self.instanced_pools.get_mut(key)
     }
@@ -1044,9 +1053,7 @@ impl Engine {
 
         // Guard compilation & pipeline creation with a validation error scope so broken user WGSL
         // never panics the device or corrupts previously valid pipelines.
-        let scope_guard = self
-            .device
-            .push_error_scope(wgpu::ErrorFilter::Validation);
+        let scope_guard = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
 
         let module = self
             .device
@@ -1113,35 +1120,36 @@ impl Engine {
                         label: Some("mojing.custom_pbr_hook_shadow_wgsl"),
                         source: wgpu::ShaderSource::Wgsl(shadow_src.into()),
                     });
-                Some(self.device.create_render_pipeline(
-                    &wgpu::RenderPipelineDescriptor {
-                        label: Some("mojing.custom_pbr_hook_shadow_pipeline"),
-                        layout: Some(&self.shadow_system.custom_shadow_pipeline_layout),
-                        vertex: wgpu::VertexState {
-                            module: &shadow_mod,
-                            entry_point: Some("vs_shadow"),
-                            compilation_options: wgpu::PipelineCompilationOptions::default(),
-                            buffers: &[Some(VertexPbr::buffer_layout())],
-                        },
-                        primitive: wgpu::PrimitiveState {
-                            topology: wgpu::PrimitiveTopology::TriangleList,
-                            front_face: wgpu::FrontFace::Ccw,
-                            cull_mode: desc.base_pbr.cull_mode.to_wgpu(),
-                            ..Default::default()
-                        },
-                        depth_stencil: Some(wgpu::DepthStencilState {
-                            format: ShadowSystem::DEPTH_FORMAT,
-                            depth_write_enabled: Some(true),
-                            depth_compare: Some(wgpu::CompareFunction::GreaterEqual),
-                            stencil: wgpu::StencilState::default(),
-                            bias: wgpu::DepthBiasState::default(),
+                Some(
+                    self.device
+                        .create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                            label: Some("mojing.custom_pbr_hook_shadow_pipeline"),
+                            layout: Some(&self.shadow_system.custom_shadow_pipeline_layout),
+                            vertex: wgpu::VertexState {
+                                module: &shadow_mod,
+                                entry_point: Some("vs_shadow"),
+                                compilation_options: wgpu::PipelineCompilationOptions::default(),
+                                buffers: &[Some(VertexPbr::buffer_layout())],
+                            },
+                            primitive: wgpu::PrimitiveState {
+                                topology: wgpu::PrimitiveTopology::TriangleList,
+                                front_face: wgpu::FrontFace::Ccw,
+                                cull_mode: desc.base_pbr.cull_mode.to_wgpu(),
+                                ..Default::default()
+                            },
+                            depth_stencil: Some(wgpu::DepthStencilState {
+                                format: ShadowSystem::DEPTH_FORMAT,
+                                depth_write_enabled: Some(true),
+                                depth_compare: Some(wgpu::CompareFunction::GreaterEqual),
+                                stencil: wgpu::StencilState::default(),
+                                bias: wgpu::DepthBiasState::default(),
+                            }),
+                            multisample: wgpu::MultisampleState::default(),
+                            fragment: None,
+                            multiview_mask: None,
+                            cache: None,
                         }),
-                        multisample: wgpu::MultisampleState::default(),
-                        fragment: None,
-                        multiview_mask: None,
-                        cache: None,
-                    },
-                ))
+                )
             } else {
                 None
             };
@@ -1277,6 +1285,19 @@ impl Engine {
         rect: (u32, u32, u32, u32),
         time_sec: f32,
     ) -> MojingResult<(wgpu::Buffer, u32, Mat4)> {
+        self.encode_picking_pass_for_extent(camera_key, (self.width, self.height), rect, time_sec)
+    }
+
+    /// Internal picking pass encoder parameterized by explicit target `(width, height)` extent
+    /// so [`Self::pick_pixel_sync_for_target`] never mutates global `self.width` / `self.height`.
+    fn encode_picking_pass_for_extent(
+        &mut self,
+        camera_key: CameraKey,
+        extent: (u32, u32),
+        rect: (u32, u32, u32, u32),
+        time_sec: f32,
+    ) -> MojingResult<(wgpu::Buffer, u32, Mat4)> {
+        let (target_w, target_h) = extent;
         let (rx, ry, rw, rh) = rect;
         self.scene.update_world_matrices();
 
@@ -1301,12 +1322,20 @@ impl Engine {
             proj: proj.to_cols_array_2d(),
             view_proj: view_proj.to_cols_array_2d(),
             inv_view_proj: inv_view_proj.to_cols_array_2d(),
-            camera_pos: [camera.position.x, camera.position.y, camera.position.z, near],
-            viewport_time: [self.width as f32, self.height as f32, time_sec, far],
+            camera_pos: [
+                camera.position.x,
+                camera.position.y,
+                camera.position.z,
+                near,
+            ],
+            viewport_time: [target_w as f32, target_h as f32, time_sec, far],
             frustum_planes: frustum.map(|v| v.to_array()),
         };
-        self.queue
-            .write_buffer(&self.frame_uniform_buf, 0, bytemuck::bytes_of(&frame_uniform));
+        self.queue.write_buffer(
+            &self.frame_uniform_buf,
+            0,
+            bytemuck::bytes_of(&frame_uniform),
+        );
 
         let visible_meshes = self.scene.visible_meshes_for_camera(camera_key);
         let mut mesh_draws: Vec<(GeometrySlice, u32)> = Vec::with_capacity(visible_meshes.len());
@@ -1367,7 +1396,7 @@ impl Engine {
             .collect();
 
         self.picking_system
-            .ensure_targets(&self.device, self.width, self.height);
+            .ensure_targets(&self.device, target_w, target_h);
 
         let mut encoder = self
             .device
@@ -1493,10 +1522,37 @@ impl Engine {
         y: u32,
         time_sec: f32,
     ) -> MojingResult<Option<GpuPickHit>> {
-        let Some(rect) = clamp_pick_rect(x, y, 1, 1, self.width, self.height) else {
+        self.pick_pixel_sync_for_extent((self.width, self.height), x, y, camera_key, time_sec)
+    }
+
+    /// Synchronous single-pixel GPU picking evaluated at `target`'s dimensions without mutating
+    /// global [`Engine`] viewport dimensions.
+    pub fn pick_pixel_sync_for_target(
+        &mut self,
+        target: &OffscreenTarget,
+        x: u32,
+        y: u32,
+        camera_key: CameraKey,
+        elapsed_secs: f32,
+    ) -> MojingResult<Option<GpuPickHit>> {
+        self.pick_pixel_sync_for_extent(target.dimensions(), x, y, camera_key, elapsed_secs)
+    }
+
+    /// Internal synchronous single-pixel picking helper parameterized by explicit `(width, height)`.
+    fn pick_pixel_sync_for_extent(
+        &mut self,
+        extent: (u32, u32),
+        x: u32,
+        y: u32,
+        camera_key: CameraKey,
+        time_sec: f32,
+    ) -> MojingResult<Option<GpuPickHit>> {
+        let (target_w, target_h) = extent;
+        let Some(rect) = clamp_pick_rect(x, y, 1, 1, target_w, target_h) else {
             return Ok(None);
         };
-        let (staging, _bpr, inv_vp) = self.encode_picking_pass(camera_key, rect, time_sec)?;
+        let (staging, _bpr, inv_vp) =
+            self.encode_picking_pass_for_extent(camera_key, extent, rect, time_sec)?;
         let slice = staging.slice(..);
         let (tx, rx) = std::sync::mpsc::channel();
         slice.map_async(wgpu::MapMode::Read, move |res| {
@@ -1520,8 +1576,7 @@ impl Engine {
             return Ok(None);
         }
         let depth_z = f32::from_bits(depth_bits);
-        let world_position =
-            reconstruct_world_position(x, y, self.width, self.height, depth_z, inv_vp);
+        let world_position = reconstruct_world_position(x, y, target_w, target_h, depth_z, inv_vp);
         Ok(Some(GpuPickHit {
             node_id,
             instance_id,
@@ -1557,8 +1612,7 @@ impl Engine {
         let data = slice
             .get_mapped_range()
             .map_err(|e| MojingError::DeviceLost(format!("{e:?}")))?;
-        let ids =
-            extract_unique_ids_from_padded_rows(&data, rw, rh, bpr, PICK_BYTES_PER_PIXEL);
+        let ids = extract_unique_ids_from_padded_rows(&data, rw, rh, bpr, PICK_BYTES_PER_PIXEL);
         drop(data);
         staging.unmap();
         Ok(ids)
@@ -1594,8 +1648,7 @@ impl Engine {
         generate_mipmaps: bool,
         rgba: &[u8],
     ) -> MojingResult<TextureKey> {
-        let key =
-            self.create_texture_rgba8(width, height, color_space, generate_mipmaps, rgba)?;
+        let key = self.create_texture_rgba8(width, height, color_space, generate_mipmaps, rgba)?;
         self.id_table.textures.insert(client_id, key);
         Ok(key)
     }
@@ -1696,7 +1749,8 @@ impl Engine {
 
     /// Translates wire-format texture client IDs from a decoded command into internal `TextureKey`s.
     fn resolve_wire_pbr(&self, w: WirePbrMaterial) -> PbrMaterialDesc {
-        let map_tex = |opt: Option<u32>| opt.and_then(|id| self.id_table.textures.get(&id).copied());
+        let map_tex =
+            |opt: Option<u32>| opt.and_then(|id| self.id_table.textures.get(&id).copied());
         PbrMaterialDesc {
             base_color: w.base_color,
             metallic: w.metallic,
@@ -2014,9 +2068,17 @@ impl Engine {
         if !self.pipeline_cache.contains_key(&key) {
             let is_transparent = alpha_mode == AlphaMode::Blend;
             let (layout, module, label) = if is_pbr {
-                (&self.pbr_pipeline_layout, &self.pbr_shader_module, "mojing.pbr_pipeline")
+                (
+                    &self.pbr_pipeline_layout,
+                    &self.pbr_shader_module,
+                    "mojing.pbr_pipeline",
+                )
             } else {
-                (&self.basic_pipeline_layout, &self.basic_shader_module, "mojing.basic_pipeline")
+                (
+                    &self.basic_pipeline_layout,
+                    &self.basic_shader_module,
+                    "mojing.basic_pipeline",
+                )
             };
             let blend = if is_transparent {
                 wgpu::BlendState::ALPHA_BLENDING
@@ -2121,16 +2183,111 @@ impl Engine {
         camera_key: CameraKey,
         time_sec: f32,
     ) -> MojingResult<()> {
-        if self.width == 0 || self.height == 0 {
+        let extent = (self.width, self.height);
+        let mut rt = self.render_targets.take();
+        let res = self.render_internal(color_view, extent, None, &mut rt, camera_key, time_sec);
+        self.render_targets = rt;
+        res
+    }
+
+    /// Executes a complete Reverse-Z frame into an explicit [`OffscreenTarget`] using its own
+    /// lazy transient attachment set (`HDR` / `MSAA` / `Depth` / `Bloom`), without mutating
+    /// global [`Engine`] viewport dimensions.
+    ///
+    /// Returns [`MojingError::BufferLayoutError`] if `target.format() != self.color_format()`.
+    pub fn render_to_target(
+        &mut self,
+        target: &mut OffscreenTarget,
+        camera_key: CameraKey,
+        elapsed_secs: f32,
+    ) -> MojingResult<()> {
+        if target.format() != self.color_format {
+            return Err(MojingError::BufferLayoutError(format!(
+                "OffscreenTarget format {:?} does not match Engine color_format {:?}",
+                target.format(),
+                self.color_format
+            )));
+        }
+        let extent = target.dimensions();
+        let mut rt = target.transient_targets.take();
+        let res = self.render_internal(
+            target.view(),
+            extent,
+            None,
+            &mut rt,
+            camera_key,
+            elapsed_secs,
+        );
+        target.transient_targets = rt;
+        res
+    }
+
+    /// Renders `camera_key` into a physical-pixel sub-rectangle (`viewport`) of `view` using
+    /// caller-owned [`ViewportTransients`].
+    ///
+    /// The final ToneMap pass uses `wgpu::LoadOp::Load` together with `set_viewport` and
+    /// `set_scissor_rect` so multiple viewports composite cleanly onto the same target without
+    /// wiping earlier viewports. Each call submits its own command buffer because shared per-frame
+    /// uniform buffers (`frame`, `light`, `tonemap`) are updated via `queue.write_buffer`.
+    ///
+    /// Returns [`MojingError::OutOfBounds`] if `viewport.width == 0 || viewport.height == 0`.
+    /// Clamping outside `surface_extent` is a clean `Ok(())` no-op.
+    pub fn render_to_view_with_viewport(
+        &mut self,
+        view: &wgpu::TextureView,
+        surface_extent: (u32, u32),
+        viewport: ViewportRect,
+        transients: &mut ViewportTransients,
+        camera_key: CameraKey,
+        elapsed_secs: f32,
+    ) -> MojingResult<()> {
+        viewport.validate()?;
+        let Some(clamped) = viewport.clamped(surface_extent.0, surface_extent.1) else {
+            return Ok(());
+        };
+        let mut rt = transients.transient_targets.take();
+        let res = self.render_internal(
+            view,
+            (clamped.width, clamped.height),
+            Some(clamped),
+            &mut rt,
+            camera_key,
+            elapsed_secs,
+        );
+        transients.transient_targets = rt;
+        res
+    }
+
+    /// Shared internal frame execution pipeline used by [`Self::render_to_view`],
+    /// [`Self::render_to_target`], and [`Self::render_to_view_with_viewport`].
+    ///
+    /// Callers `.take()` their `Option<RenderTargets>` before invoking this method and restore it
+    /// afterward, eliminating `&mut self` / `&mut target` borrow conflicts.
+    ///
+    /// Note: Each call submits its own `wgpu::CommandEncoder` because `frame_uniform_buf`,
+    /// `light_storage_buf`, and `postprocess` uniforms are uploaded via `queue.write_buffer`.
+    /// When rendering multiple viewports in a single frame with GPU-culled `InstancedPool`s,
+    /// `CullingSystem` safely skips staging readback copies while a previous slot map is pending.
+    fn render_internal(
+        &mut self,
+        color_view: &wgpu::TextureView,
+        render_extent: (u32, u32),
+        viewport: Option<ViewportRect>,
+        transient_targets: &mut Option<RenderTargets>,
+        camera_key: CameraKey,
+        time_sec: f32,
+    ) -> MojingResult<()> {
+        let (render_w, render_h) = render_extent;
+        if render_w == 0 || render_h == 0 {
             return Ok(());
         }
 
         let cfg = self.render_config.sanitized();
-        let target_key = RenderTargetsKey::from_config(self.width, self.height, &cfg);
-        if let Some(targets) = &mut self.render_targets {
+        let target_key = RenderTargetsKey::from_config(render_w, render_h, &cfg);
+        if let Some(targets) = transient_targets.as_mut() {
             targets.ensure(&self.device, target_key);
         } else {
-            self.render_targets = Some(RenderTargets::new(&self.device, target_key));
+            *transient_targets = Some(RenderTargets::new(&self.device, target_key));
         }
 
         self.scene.update_world_matrices();
@@ -2156,12 +2313,20 @@ impl Engine {
             proj: proj.to_cols_array_2d(),
             view_proj: view_proj.to_cols_array_2d(),
             inv_view_proj: inv_view_proj.to_cols_array_2d(),
-            camera_pos: [camera.position.x, camera.position.y, camera.position.z, near],
-            viewport_time: [self.width as f32, self.height as f32, time_sec, far],
+            camera_pos: [
+                camera.position.x,
+                camera.position.y,
+                camera.position.z,
+                near,
+            ],
+            viewport_time: [render_w as f32, render_h as f32, time_sec, far],
             frustum_planes: frustum.map(|v| v.to_array()),
         };
-        self.queue
-            .write_buffer(&self.frame_uniform_buf, 0, bytemuck::bytes_of(&frame_uniform));
+        self.queue.write_buffer(
+            &self.frame_uniform_buf,
+            0,
+            bytemuck::bytes_of(&frame_uniform),
+        );
 
         let (bg_mode_u32, clear_color, bg_blur, bg_intensity) = match self.scene.background {
             BackgroundMode::Solid(c) => (0u32, c, 0.0f32, 1.0f32),
@@ -2190,7 +2355,9 @@ impl Engine {
         let mut shadow_map_resized = false;
         if let Some((sun_dir, sun_cfg)) = shadow_caster {
             let sun_cfg = sun_cfg.sanitized();
-            shadow_map_resized = self.shadow_system.ensure_size(&self.device, sun_cfg.map_size);
+            shadow_map_resized = self
+                .shadow_system
+                .ensure_size(&self.device, sun_cfg.map_size);
             let (light_vp, texel_world_size) =
                 compute_directional_light_view_proj(sun_dir, glam::Vec3::ZERO, &sun_cfg);
             light_frustum = Some(extract_frustum_planes_reverse_z(light_vp));
@@ -2264,7 +2431,9 @@ impl Engine {
             visible_indices.push(idx);
 
             // Right-handed camera looks down -Z, so larger (less negative) view_z is closer to camera.
-            let world_center = item.world_matrix.transform_point3(geo.bounding_sphere.center);
+            let world_center = item
+                .world_matrix
+                .transform_point3(geo.bounding_sphere.center);
             let view_z = (view * Vec4::new(world_center.x, world_center.y, world_center.z, 1.0)).z;
 
             let alpha_mode = mat.alpha_mode();
@@ -2385,7 +2554,8 @@ impl Engine {
         let active_cull_frustum = if self.freeze_culling {
             let (frozen_planes, frozen_inv_vp) =
                 *self.frozen_frustum.get_or_insert((frustum, inv_view_proj));
-            self.debug_overlay.update_frustum(&self.queue, frozen_inv_vp);
+            self.debug_overlay
+                .update_frustum(&self.queue, frozen_inv_vp);
             frozen_planes
         } else {
             frustum
@@ -2408,6 +2578,7 @@ impl Engine {
             cfg: RenderConfig,
             targets: &'a RenderTargets,
             output_view: &'a wgpu::TextureView,
+            viewport: Option<ViewportRect>,
             clear_color: [f32; 4],
             draw_skybox: bool,
             draw_debug_frustum: bool,
@@ -2473,21 +2644,19 @@ impl Engine {
                 }
 
                 // 2. Depth-only Reverse-Z shadow render pass (`clear = 0.0`, `GreaterEqual`).
-                let mut pass = ctx
-                    .encoder
-                    .begin_render_pass(&wgpu::RenderPassDescriptor {
-                        label: Some("mojing.shadow_map_pass"),
-                        color_attachments: &[],
-                        depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
-                            view: &ctx.shadow_system.shadow_view,
-                            depth_ops: Some(wgpu::Operations {
-                                load: wgpu::LoadOp::Clear(0.0),
-                                store: wgpu::StoreOp::Store,
-                            }),
-                            stencil_ops: None,
+                let mut pass = ctx.encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("mojing.shadow_map_pass"),
+                    color_attachments: &[],
+                    depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                        view: &ctx.shadow_system.shadow_view,
+                        depth_ops: Some(wgpu::Operations {
+                            load: wgpu::LoadOp::Clear(0.0),
+                            store: wgpu::StoreOp::Store,
                         }),
-                        ..Default::default()
-                    });
+                        stencil_ops: None,
+                    }),
+                    ..Default::default()
+                });
                 pass.set_pipeline(&ctx.shadow_system.opaque_pipeline);
                 pass.set_bind_group(0, &ctx.shadow_system.depth_group0_bind_group, &[]);
                 pass.set_vertex_buffer(0, ctx.mega_buffer.vertex_buffer().slice(..));
@@ -2596,13 +2765,12 @@ impl Engine {
                         );
                         ctx.total_instances =
                             ctx.total_instances.saturating_add(pool.active_count as u32);
-                        ctx.visible_instances = ctx.visible_instances.saturating_add(
-                            if pool.gpu_culling {
+                        ctx.visible_instances =
+                            ctx.visible_instances.saturating_add(if pool.gpu_culling {
                                 pool.last_visible_count.min(pool.active_count as u32)
                             } else {
                                 pool.active_count as u32
-                            },
-                        );
+                            });
                     }
                 }
             }
@@ -2634,34 +2802,32 @@ impl Engine {
                         (&ctx.targets.hdr_resolved_view, None, wgpu::StoreOp::Store)
                     };
 
-                let mut pass = ctx
-                    .encoder
-                    .begin_render_pass(&wgpu::RenderPassDescriptor {
-                        label: Some("mojing.main_hdr_reverse_z_pass"),
-                        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                            view: color_attach_view,
-                            depth_slice: None,
-                            resolve_target,
-                            ops: wgpu::Operations {
-                                load: wgpu::LoadOp::Clear(wgpu::Color {
-                                    r: ctx.clear_color[0] as f64,
-                                    g: ctx.clear_color[1] as f64,
-                                    b: ctx.clear_color[2] as f64,
-                                    a: ctx.clear_color[3] as f64,
-                                }),
-                                store: color_store,
-                            },
-                        })],
-                        depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
-                            view: &ctx.targets.depth_view,
-                            depth_ops: Some(wgpu::Operations {
-                                load: wgpu::LoadOp::Clear(0.0),
-                                store: wgpu::StoreOp::Store,
+                let mut pass = ctx.encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("mojing.main_hdr_reverse_z_pass"),
+                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                        view: color_attach_view,
+                        depth_slice: None,
+                        resolve_target,
+                        ops: wgpu::Operations {
+                            load: wgpu::LoadOp::Clear(wgpu::Color {
+                                r: ctx.clear_color[0] as f64,
+                                g: ctx.clear_color[1] as f64,
+                                b: ctx.clear_color[2] as f64,
+                                a: ctx.clear_color[3] as f64,
                             }),
-                            stencil_ops: None,
+                            store: color_store,
+                        },
+                    })],
+                    depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                        view: &ctx.targets.depth_view,
+                        depth_ops: Some(wgpu::Operations {
+                            load: wgpu::LoadOp::Clear(0.0),
+                            store: wgpu::StoreOp::Store,
                         }),
-                        ..Default::default()
-                    });
+                        stencil_ops: None,
+                    }),
+                    ..Default::default()
+                });
 
                 pass.set_bind_group(0, ctx.group0_bind_group, &[]);
 
@@ -2722,7 +2888,8 @@ impl Engine {
                             }
                         }
                         pass.draw_indexed(
-                            item.slice.first_index..(item.slice.first_index + item.slice.index_count),
+                            item.slice.first_index
+                                ..(item.slice.first_index + item.slice.index_count),
                             item.slice.base_vertex,
                             item.obj_idx..(item.obj_idx + 1),
                         );
@@ -2844,7 +3011,12 @@ impl Engine {
                 builder.write(self.swapchain_res);
             }
             fn execute(&self, ctx: &mut FrameCtx<'a>) {
-                ctx.postprocess.encode_tonemap(
+                let load_op = if ctx.viewport.is_some() {
+                    wgpu::LoadOp::Load
+                } else {
+                    wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT)
+                };
+                ctx.postprocess.encode_tonemap_with_options(
                     ctx.device,
                     ctx.queue,
                     &mut ctx.encoder,
@@ -2852,6 +3024,8 @@ impl Engine {
                     ctx.output_view,
                     &ctx.cfg,
                     ctx.bloom_executed,
+                    load_op,
+                    ctx.viewport,
                 );
             }
         }
@@ -2878,7 +3052,7 @@ impl Engine {
                 swapchain_res,
             });
 
-            let targets = self.render_targets.as_ref().unwrap();
+            let targets = transient_targets.as_ref().unwrap();
             let skybox_pipeline = if cfg.msaa_samples >= 4 {
                 &self.skybox_pipeline_4x
             } else {
@@ -2892,6 +3066,7 @@ impl Engine {
                 cfg,
                 targets,
                 output_view: color_view,
+                viewport,
                 clear_color,
                 draw_skybox,
                 draw_debug_frustum,

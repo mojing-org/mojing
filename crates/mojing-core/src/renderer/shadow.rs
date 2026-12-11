@@ -75,16 +75,18 @@ impl DirectionalShadowConfig {
         } else {
             60.0_f32.max(near + 1.0)
         };
-        let (left, right) = if self.left.is_finite() && self.right.is_finite() && self.right > self.left {
-            (self.left, self.right)
-        } else {
-            (-15.0, 15.0)
-        };
-        let (bottom, top) = if self.bottom.is_finite() && self.top.is_finite() && self.top > self.bottom {
-            (self.bottom, self.top)
-        } else {
-            (-15.0, 15.0)
-        };
+        let (left, right) =
+            if self.left.is_finite() && self.right.is_finite() && self.right > self.left {
+                (self.left, self.right)
+            } else {
+                (-15.0, 15.0)
+            };
+        let (bottom, top) =
+            if self.bottom.is_finite() && self.top.is_finite() && self.top > self.bottom {
+                (self.bottom, self.top)
+            } else {
+                (-15.0, 15.0)
+            };
         let depth_bias = if self.depth_bias.is_finite() {
             self.depth_bias.max(0.0)
         } else {
@@ -157,14 +159,8 @@ pub fn compute_directional_light_view_proj(
     let half_depth = 0.5 * (cfg.near + cfg.far);
     let eye = focus_center + dir * half_depth;
     let view = look_at_rh(eye, focus_center, up);
-    let proj = orthographic_reverse_z_rh(
-        cfg.left,
-        cfg.right,
-        cfg.bottom,
-        cfg.top,
-        cfg.near,
-        cfg.far,
-    );
+    let proj =
+        orthographic_reverse_z_rh(cfg.left, cfg.right, cfg.bottom, cfg.top, cfg.near, cfg.far);
 
     let mut vp = proj * view;
 
@@ -317,7 +313,7 @@ impl ShadowSystem {
                         ty: wgpu::BufferBindingType::Uniform,
                         has_dynamic_offset: false,
                         min_binding_size: NonZeroU64::new(
-                            std::mem::size_of::<ShadowUniformGpu>() as u64,
+                            std::mem::size_of::<ShadowUniformGpu>() as u64
                         ),
                     },
                     count: None,

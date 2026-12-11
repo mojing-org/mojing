@@ -31,12 +31,12 @@ pub struct VertexPbr {
     /// Local-space 3D vertex position (`@location(0)`, offset 0).
     pub position: [f32; 3], // @location(0), offset 0
     /// Unit-length local-space surface normal (`@location(1)`, offset 12).
-    pub normal: [f32; 3],   // @location(1), offset 12
+    pub normal: [f32; 3], // @location(1), offset 12
     /// Primary texture coordinate set `TEXCOORD_0` (`@location(2)`, offset 24).
-    pub uv: [f32; 2],       // @location(2), offset 24
+    pub uv: [f32; 2], // @location(2), offset 24
     /// Unit-length tangent vector in `.xyz` plus bitangent handedness sign `w` in `{-1.0, +1.0}`
     /// (`@location(3)`, offset 32). In the shader, `bitangent = cross(normal, tangent.xyz) * tangent.w`.
-    pub tangent: [f32; 4],  // @location(3), offset 32 (xyz + handedness w in {-1, +1})
+    pub tangent: [f32; 4], // @location(3), offset 32 (xyz + handedness w in {-1, +1})
 }
 
 const _: () = assert!(std::mem::size_of::<VertexPbr>() == 48);
@@ -169,7 +169,12 @@ impl GeometryData {
 
         let resolved_tangents: Vec<[f32; 4]> = match tangents {
             Some(t) => t.to_vec(),
-            None => compute_tangents(positions, &resolved_normals, &resolved_uvs, &resolved_indices),
+            None => compute_tangents(
+                positions,
+                &resolved_normals,
+                &resolved_uvs,
+                &resolved_indices,
+            ),
         };
 
         let mut vertices = Vec::with_capacity(vert_count);
@@ -212,7 +217,12 @@ impl GeometryData {
             ),
             // -Z (Back)
             (
-                [[hx, -hy, -hz], [-hx, -hy, -hz], [-hx, hy, -hz], [hx, hy, -hz]],
+                [
+                    [hx, -hy, -hz],
+                    [-hx, -hy, -hz],
+                    [-hx, hy, -hz],
+                    [hx, hy, -hz],
+                ],
                 [0.0, 0.0, -1.0],
             ),
             // +X (Right)
@@ -222,7 +232,12 @@ impl GeometryData {
             ),
             // -X (Left)
             (
-                [[-hx, -hy, -hz], [-hx, -hy, hz], [-hx, hy, hz], [-hx, hy, -hz]],
+                [
+                    [-hx, -hy, -hz],
+                    [-hx, -hy, hz],
+                    [-hx, hy, hz],
+                    [-hx, hy, -hz],
+                ],
                 [-1.0, 0.0, 0.0],
             ),
             // +Y (Top)
@@ -232,7 +247,12 @@ impl GeometryData {
             ),
             // -Y (Bottom)
             (
-                [[-hx, -hy, -hz], [hx, -hy, -hz], [hx, -hy, hz], [-hx, -hy, hz]],
+                [
+                    [-hx, -hy, -hz],
+                    [hx, -hy, -hz],
+                    [hx, -hy, hz],
+                    [-hx, -hy, hz],
+                ],
                 [0.0, -1.0, 0.0],
             ),
         ];
@@ -444,12 +464,7 @@ impl GeometryData {
 
     /// Generates an origin-centered torus lying in the XY plane with major `radius` and minor
     /// `tube` radius.
-    pub fn torus(
-        radius: f32,
-        tube: f32,
-        radial_segments: u32,
-        tubular_segments: u32,
-    ) -> Self {
+    pub fn torus(radius: f32, tube: f32, radial_segments: u32, tubular_segments: u32) -> Self {
         let r_seg = radial_segments.max(3);
         let t_seg = tubular_segments.max(3);
 
@@ -670,8 +685,9 @@ mod tests {
         // CCW triangle in XY should point along +Z
         assert!((geo.vertices[0].normal[2] - 1.0).abs() < 1e-5);
 
-        let err = GeometryData::from_attributes(&positions, Some(&[[0.0, 0.0, 1.0]]), None, None, None)
-            .unwrap_err();
+        let err =
+            GeometryData::from_attributes(&positions, Some(&[[0.0, 0.0, 1.0]]), None, None, None)
+                .unwrap_err();
         assert_eq!(err.code(), "BUFFER_LAYOUT_ERROR");
 
         let oob = GeometryData::from_attributes(&positions, None, None, None, Some(&[0, 1, 9]))

@@ -42,9 +42,9 @@
 
 | Crate | 职责定位 | 目标平台 |
 | --- | --- | --- |
-| [`mojing`](./crates/mojing) | 统一顶层 Facade 伞包（`default = []`，通过 `features = ["native"]` 按需启用原生离屏模块） | Native & `wasm32` |
-| [`mojing-core`](./crates/mojing-core) | 平台无关纯 Rust + `wgpu` 渲染内核（`Engine`、`MojingError`、PBR、IBL、Render Graph、BVH、WGSL） | Native & `wasm32` |
-| [`mojing-native`](./crates/mojing-native) | Metal / Vulkan / DX12 无头离屏渲染器（`HeadlessRenderer`）与 Golden Image 视觉回归套件 | Native（Metal / Vulkan / DX12） |
+| [`mojing`](./crates/mojing) | 统一顶层 Facade 伞包（`default = []`，可选 `features = ["native"]`、`features = ["window"]`） | Native & `wasm32` |
+| [`mojing-core`](./crates/mojing-core) | 平台无关纯 Rust + `wgpu` 渲染内核（`Engine`、`MojingError`、PBR、IBL、Render Graph、BVH、WGSL、`OrbitController`、`OffscreenTarget`） | Native & `wasm32` |
+| [`mojing-native`](./crates/mojing-native) | Metal / Vulkan / DX12 无头离屏渲染器（`HeadlessRenderer`）、Golden Image 套件及可选 `window` 桌面窗口宿主（`WindowApp` / `SurfaceHost`） | Native（Metal / Vulkan / DX12） |
 
 ## 快速开始
 
@@ -53,16 +53,23 @@
 ```toml
 [dependencies]
 # 默认最轻量配置（纯平台无关内核，原生与 wasm32 开箱即编）
-mojing = "0.1.0"
+mojing = "0.1.2"
 
 # 可选：启用原生 Metal/Vulkan/DX12 无头渲染器与 Golden Image 工具
-# mojing = { version = "0.1.0", features = ["native"] }
+# mojing = { version = "0.1.2", features = ["native"] }
+
+# 可选：启用原生桌面交互窗口宿主（winit + SurfaceHost + WindowApp）
+# mojing = { version = "0.1.2", features = ["window"] }
 ```
 
 ### 运行原生桌面交互演示
 
 ```bash
-cargo run -p mojing-native --example desktop_demo
+# 极简 WindowApp + OrbitController 桌面演示
+cargo run -p mojing-native --features window --example desktop_demo
+
+# 零拷贝 OffscreenTarget + 纯 egui 0.37（Route A / wgpu 31）实时材质与后处理检视器
+cargo run -p mojing-studio
 ```
 
 ## 测试与质量门禁

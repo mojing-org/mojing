@@ -83,17 +83,17 @@ impl CullingSystem {
                         ty: wgpu::BufferBindingType::Uniform,
                         has_dynamic_offset: false,
                         min_binding_size: NonZeroU64::new(
-                            std::mem::size_of::<CullParamsGpu>() as u64,
+                            std::mem::size_of::<CullParamsGpu>() as u64
                         ),
                     },
                     count: None,
                 },
-                storage_ro(1, 16),                                               // raw_transforms
-                storage_ro(2, 16),                                               // colors
-                storage_ro(3, 16),                                               // user_data
-                storage_ro(4, 4),                                                // flags
-                storage_rw(5, std::mem::size_of::<ObjectGpuData>() as u64),      // assembled_objects
-                storage_rw(6, 4),                                                // visible_indices
+                storage_ro(1, 16), // raw_transforms
+                storage_ro(2, 16), // colors
+                storage_ro(3, 16), // user_data
+                storage_ro(4, 4),  // flags
+                storage_rw(5, std::mem::size_of::<ObjectGpuData>() as u64), // assembled_objects
+                storage_rw(6, 4),  // visible_indices
                 storage_rw(7, std::mem::size_of::<DrawIndexedIndirectArgs>() as u64), // indirect_args
             ],
         });
@@ -191,7 +191,13 @@ impl CullingSystem {
         // frame's copy rather than blocking the CPU.
         let slot = pool.readback_slot;
         if pool.readback_states[slot].load(Ordering::Acquire) == READBACK_IDLE {
-            encoder.copy_buffer_to_buffer(&pool.indirect_args_buf, 4, &pool.readback_bufs[slot], 0, 4);
+            encoder.copy_buffer_to_buffer(
+                &pool.indirect_args_buf,
+                4,
+                &pool.readback_bufs[slot],
+                0,
+                4,
+            );
             pool.readback_slot = 1 - slot;
         }
     }

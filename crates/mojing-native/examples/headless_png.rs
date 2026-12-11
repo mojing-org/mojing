@@ -386,9 +386,8 @@ impl StudioWindowState {
         animate_rings(&mut self.engine, &self.nodes, t);
 
         let frame = match self.surface.get_current_texture() {
-            wgpu::CurrentSurfaceTexture::Success(f) | wgpu::CurrentSurfaceTexture::Suboptimal(f) => {
-                f
-            }
+            wgpu::CurrentSurfaceTexture::Success(f)
+            | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
             wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
                 self.surface
                     .configure(self.engine.device(), &self.surface_config);
@@ -414,11 +413,15 @@ impl ApplicationHandler for App {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.state.is_none() {
             let attrs = Window::default_attributes()
-                .with_title("Mojing — PBR Studio & Offscreen PNG Export (Press S to Save 1280×720 PNG)")
+                .with_title(
+                    "Mojing — PBR Studio & Offscreen PNG Export (Press S to Save 1280×720 PNG)",
+                )
                 .with_inner_size(PhysicalSize::new(1120, 720));
             let window = Arc::new(event_loop.create_window(attrs).expect("create window"));
             self.state = Some(StudioWindowState::new(window));
-            println!("Interactive studio window opened. Press 'S' to export 1280x720 offscreen PNG.");
+            println!(
+                "Interactive studio window opened. Press 'S' to export 1280x720 offscreen PNG."
+            );
         }
     }
 

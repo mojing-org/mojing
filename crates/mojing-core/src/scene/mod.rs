@@ -8,12 +8,16 @@
 //! `Scene::update_world_matrices` then propagates world transforms, inverse-transpose normal
 //! matrices, and inherited visibility in a single non-recursive linear pass.
 
+/// Platform-agnostic pure-`glam` Orbit and Fly camera controllers.
+pub mod controller;
 /// High-throughput GPU-driven instanced object pools with dirty-range uploads and indirect culling.
 pub mod instanced_pool;
 /// Analytical Directional, Point, and Spot lights plus GPU light-buffer packing.
 pub mod light;
 /// World-space scene raycasting backed by lazy per-geometry SAH BVH caching.
 pub mod raycast;
+
+pub use controller::{FlyController, MAX_PITCH_RAD, OrbitController};
 
 use glam::{Mat3, Mat4, Quat, Vec3};
 use slotmap::SlotMap;
@@ -71,6 +75,46 @@ impl Default for Transform {
 }
 
 impl Transform {
+    /// Creates a transform translated to `position` with identity rotation and unit scale.
+    #[inline]
+    pub fn from_position(position: Vec3) -> Self {
+        Self {
+            position,
+            ..Self::default()
+        }
+    }
+
+    /// Creates a transform from explicit translation, rotation, and scale components.
+    #[inline]
+    pub fn from_trs(position: Vec3, rotation: Quat, scale: Vec3) -> Self {
+        Self {
+            position,
+            rotation,
+            scale,
+        }
+    }
+
+    /// Returns a copy of this transform with `position` replaced.
+    #[inline]
+    pub fn with_position(mut self, position: Vec3) -> Self {
+        self.position = position;
+        self
+    }
+
+    /// Returns a copy of this transform with `rotation` replaced.
+    #[inline]
+    pub fn with_rotation(mut self, rotation: Quat) -> Self {
+        self.rotation = rotation;
+        self
+    }
+
+    /// Returns a copy of this transform with `scale` replaced.
+    #[inline]
+    pub fn with_scale(mut self, scale: Vec3) -> Self {
+        self.scale = scale;
+        self
+    }
+
     /// Converts this TRS tuple into a column-major affine `Mat4` (`T * R * S`).
     #[inline]
     pub fn to_mat4(&self) -> Mat4 {
@@ -203,6 +247,26 @@ impl CameraRecord {
             CameraKind::Orthographic { near, far, .. } => (near, far),
         }
     }
+
+    /// Updates `aspect` on a [`CameraKind::Perspective`] camera when `aspect` is finite and
+    /// strictly positive (`> 0.0`).
+    ///
+    /// Returns `true` if updated, or `false` (no-op) for invalid aspect ratios or
+    /// [`CameraKind::Orthographic`] cameras.
+    pub fn set_aspect(&mut self, aspect: f32) -> bool {
+        if !aspect.is_finite() || aspect <= 0.0 {
+            return false;
+        }
+        match &mut self.kind {
+            CameraKind::Perspective {
+                aspect: current, ..
+            } => {
+                *current = aspect;
+                true
+            }
+            CameraKind::Orthographic { .. } => false,
+        }
+    }
 }
 
 /// Flat-stored scene node record managed in `Scene::nodes`.
@@ -253,7 +317,7 @@ pub struct RenderableMesh {
 }
 
 /// Data-oriented flat scene graph with depth-sorted linear world matrix updates.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Scene {
     /// Arena of all live scene nodes.
     pub nodes: SlotMap<NodeKey, NodeRecord>,
@@ -264,6 +328,8 @@ pub struct Scene {
     /// Depth-sorted node keys rebuilt lazily when `topology_dirty` is set.
     topo_order: Vec<NodeKey>,
     topology_dirty: bool,
+    /// Monotonic cursor for native Rust auto-allocated `client_id`s in `[0x8000_0000, u32::MAX - 1]`.
+    pub(crate) next_auto_client_id: u32,
     /// Active background rendering mode (Solid, Skybox, or Transparent).
     pub background: BackgroundMode,
     /// Linear radiance multiplier applied to IBL diffuse and specular lighting.
@@ -272,7 +338,16 @@ pub struct Scene {
     pub environment_rotation: f32,
 }
 
+impl Default for Scene {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Scene {
+    /// Starting client ID for native Rust auto-allocation (`[0x8000_0000, u32::MAX - 1]`).
+    pub const AUTO_CLIENT_ID_START: u32 = 0x8000_0000;
+
     /// Creates an empty scene with default dark solid background and unit environment intensity.
     pub fn new() -> Self {
         Self {
@@ -281,6 +356,7 @@ impl Scene {
             lights: LightPool::new(),
             topo_order: Vec::new(),
             topology_dirty: false,
+            next_auto_client_id: Self::AUTO_CLIENT_ID_START,
             background: BackgroundMode::default(),
             environment_intensity: 1.0,
             environment_rotation: 0.0,
@@ -653,5 +729,99 @@ mod tests {
         let visible = scene.visible_meshes_for_camera(cam);
         assert_eq!(visible.len(), 1);
         assert_eq!(visible[0].client_id, 1);
+    }
+
+    #[test]
+    fn transform_from_position_and_trs() {
+        let pos = Vec3::new(1.0, 2.0, 3.0);
+        let t_pos = Transform::from_position(pos);
+        assert_eq!(t_pos.position, pos);
+        assert_eq!(t_pos.rotation, Quat::IDENTITY);
+        assert_eq!(t_pos.scale, Vec3::ONE);
+        assert_eq!(
+            t_pos.to_mat4(),
+            Mat4::from_scale_rotation_translation(Vec3::ONE, Quat::IDENTITY, pos)
+        );
+
+        let rot = Quat::from_rotation_y(std::f32::consts::FRAC_PI_4);
+        let scale = Vec3::new(2.0, 3.0, 4.0);
+        let t_trs = Transform::from_trs(pos, rot, scale);
+        assert_eq!(t_trs.position, pos);
+        assert_eq!(t_trs.rotation, rot);
+        assert_eq!(t_trs.scale, scale);
+        assert_eq!(
+            t_trs.to_mat4(),
+            Mat4::from_scale_rotation_translation(scale, rot.normalize(), pos)
+        );
+    }
+
+    #[test]
+    fn transform_fluent_with_position_rotation_scale() {
+        let pos = Vec3::new(-4.0, 5.0, 6.0);
+        let rot = Quat::from_rotation_x(0.75);
+        let scale = Vec3::splat(0.5);
+
+        let t = Transform::default()
+            .with_position(pos)
+            .with_rotation(rot)
+            .with_scale(scale);
+        assert_eq!(t, Transform::from_trs(pos, rot, scale));
+    }
+
+    #[test]
+    fn scene_default_matches_scene_new_auto_client_id() {
+        let from_new = Scene::new();
+        let from_default = Scene::default();
+        assert_eq!(from_new.next_auto_client_id, 0x8000_0000);
+        assert_eq!(from_default.next_auto_client_id, 0x8000_0000);
+        assert_eq!(from_default.background, from_new.background);
+        assert_eq!(
+            from_default.environment_intensity,
+            from_new.environment_intensity
+        );
+        assert_eq!(
+            from_default.environment_rotation,
+            from_new.environment_rotation
+        );
+    }
+
+    #[test]
+    fn camera_set_aspect_updates_perspective_and_ignores_invalid_or_ortho() {
+        let mut persp = CameraRecord::new_perspective(1.0, 16.0 / 9.0, 0.1, 100.0);
+        assert!(persp.set_aspect(4.0 / 3.0));
+        match persp.kind {
+            CameraKind::Perspective { aspect, .. } => {
+                assert!((aspect - 4.0 / 3.0).abs() < 1e-6);
+            }
+            CameraKind::Orthographic { .. } => panic!("expected perspective camera"),
+        }
+
+        // Invalid aspect values must return false and leave aspect unchanged.
+        assert!(!persp.set_aspect(0.0));
+        assert!(!persp.set_aspect(-1.5));
+        assert!(!persp.set_aspect(f32::NAN));
+        assert!(!persp.set_aspect(f32::INFINITY));
+        assert!(!persp.set_aspect(f32::NEG_INFINITY));
+        match persp.kind {
+            CameraKind::Perspective { aspect, .. } => {
+                assert!((aspect - 4.0 / 3.0).abs() < 1e-6);
+            }
+            CameraKind::Orthographic { .. } => panic!("expected perspective camera"),
+        }
+
+        // Orthographic cameras must ignore set_aspect and return false.
+        let mut ortho = CameraRecord::new_orthographic(-2.0, 2.0, -1.0, 1.0, 0.1, 100.0);
+        assert!(!ortho.set_aspect(1.5));
+        assert_eq!(
+            ortho.kind,
+            CameraKind::Orthographic {
+                left: -2.0,
+                right: 2.0,
+                bottom: -1.0,
+                top: 1.0,
+                near: 0.1,
+                far: 100.0,
+            }
+        );
     }
 }

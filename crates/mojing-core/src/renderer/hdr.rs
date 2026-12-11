@@ -170,7 +170,9 @@ pub fn decode_radiance_hdr(bytes: &[u8]) -> MojingResult<HdrImageF16> {
 
     for _y in 0..h {
         if pos + 4 > bytes.len() {
-            return Err(MojingError::AssetDecodeError("Truncated HDR scanline".into()));
+            return Err(MojingError::AssetDecodeError(
+                "Truncated HDR scanline".into(),
+            ));
         }
         let b0 = bytes[pos];
         let b1 = bytes[pos + 1];
@@ -196,7 +198,9 @@ pub fn decode_radiance_hdr(bytes: &[u8]) -> MojingResult<HdrImageF16> {
                 let mut x = 0usize;
                 while x < w {
                     if pos >= bytes.len() {
-                        return Err(MojingError::AssetDecodeError("Truncated HDR RLE data".into()));
+                        return Err(MojingError::AssetDecodeError(
+                            "Truncated HDR RLE data".into(),
+                        ));
                     }
                     let count = bytes[pos] as usize;
                     pos += 1;

@@ -96,11 +96,7 @@ impl RenderConfig {
     /// Returns a sanitized copy with valid MSAA sample count (`1` or `4`) and clamped finite bounds.
     pub fn sanitized(self) -> Self {
         let finite_nonneg = |v: f32, fallback: f32| {
-            if v.is_finite() {
-                v.max(0.0)
-            } else {
-                fallback
-            }
+            if v.is_finite() { v.max(0.0) } else { fallback }
         };
         Self {
             // WebGPU core guarantees MSAA 1x and 4x universally; clamp any other count cleanly.

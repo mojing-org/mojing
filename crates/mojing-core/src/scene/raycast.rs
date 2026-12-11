@@ -286,11 +286,19 @@ mod tests {
         );
         assert_eq!(hits.len(), 2);
         assert_eq!(hits[0].node_id, 10);
-        assert!((hits[0].distance - 3.5).abs() < 1e-4, "dist={}", hits[0].distance);
+        assert!(
+            (hits[0].distance - 3.5).abs() < 1e-4,
+            "dist={}",
+            hits[0].distance
+        );
         assert!((hits[0].normal - Vec3::Z).length() < 1e-4);
 
         assert_eq!(hits[1].node_id, 20);
-        assert!((hits[1].distance - 8.0).abs() < 2e-2, "dist={}", hits[1].distance);
+        assert!(
+            (hits[1].distance - 8.0).abs() < 2e-2,
+            "dist={}",
+            hits[1].distance
+        );
         assert!(hits[1].normal.z > 0.99);
     }
 

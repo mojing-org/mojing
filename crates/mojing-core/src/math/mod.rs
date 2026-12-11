@@ -75,7 +75,12 @@ pub fn look_at_rh(eye: Vec3, target: Vec3, up: Vec3) -> Mat4 {
 ///
 /// `near`, `aspect_ratio`, and finite `far` are clamped away from degenerate/zero values to
 /// prevent division by zero.
-pub fn perspective_reverse_z_rh(fov_y_radians: f32, aspect_ratio: f32, near: f32, far: f32) -> Mat4 {
+pub fn perspective_reverse_z_rh(
+    fov_y_radians: f32,
+    aspect_ratio: f32,
+    near: f32,
+    far: f32,
+) -> Mat4 {
     let near = near.max(1e-5);
     let aspect = aspect_ratio.max(1e-5);
     let f = 1.0 / (0.5 * fov_y_radians).tan();

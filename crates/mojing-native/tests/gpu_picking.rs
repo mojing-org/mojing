@@ -75,14 +75,10 @@ fn gpu_picking_bvh_raycast_and_non_destructive_shader_errors() {
     let small_box = renderer
         .engine
         .create_geometry(&GeometryData::box_mesh(0.26, 0.26, 0.26));
-    let pool_key = renderer.engine.create_instanced_pool(
-        100,
-        small_box,
-        mat,
-        1_000,
-        TransformMode::Trs,
-        true,
-    );
+    let pool_key =
+        renderer
+            .engine
+            .create_instanced_pool(100, small_box, mat, 1_000, TransformMode::Trs, true);
     {
         let pool = renderer.engine.instanced_pools.get_mut(pool_key).unwrap();
         pool.set_active_count(1_000).unwrap();
@@ -149,7 +145,11 @@ fn gpu_picking_bvh_raycast_and_non_destructive_shader_errors() {
         .engine
         .pick_rect_sync(cam_key, 0, 0, width, height, 0.0)
         .unwrap();
-    assert!(rect_hits.iter().any(|h| h.node_id == 42 && h.instance_id == 0));
+    assert!(
+        rect_hits
+            .iter()
+            .any(|h| h.node_id == 42 && h.instance_id == 0)
+    );
     let pool_hit_count = rect_hits.iter().filter(|h| h.node_id == 100).count();
     assert!(
         pool_hit_count >= 50,
@@ -175,14 +175,20 @@ fn gpu_picking_bvh_raycast_and_non_destructive_shader_errors() {
     assert!((bvh_hits[0].normal - Vec3::Z).length() < 1e-4);
 
     // 6. Non-destructive broken WGSL error recovery (FR-004, NFR-003, AC-004).
-    let broken_err = pollster::block_on(renderer.engine.create_custom_material_async(
-        CustomShaderDesc {
-            mode: CustomMaterialMode::Raw,
-            vertex_wgsl: "@vertex fn vs_main() -> @builtin(position) vec4<f32> { BROKEN_SYNTAX !!! }".into(),
-            fragment_wgsl: "@fragment fn fs_main() -> @location(0) vec4<f32> { return vec4<f32>(1.0); }".into(),
-            ..Default::default()
-        },
-    ))
+    let broken_err = pollster::block_on(
+        renderer
+            .engine
+            .create_custom_material_async(CustomShaderDesc {
+                mode: CustomMaterialMode::Raw,
+                vertex_wgsl:
+                    "@vertex fn vs_main() -> @builtin(position) vec4<f32> { BROKEN_SYNTAX !!! }"
+                        .into(),
+                fragment_wgsl:
+                    "@fragment fn fs_main() -> @location(0) vec4<f32> { return vec4<f32>(1.0); }"
+                        .into(),
+                ..Default::default()
+            }),
+    )
     .unwrap_err();
     assert_eq!(broken_err.code(), "SHADER_COMPILATION_ERROR");
 

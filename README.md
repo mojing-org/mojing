@@ -42,9 +42,9 @@ In the 4th century BCE (Warring States period), the Mohist classic ***Mojing*** 
 
 | Crate | Purpose | Platforms |
 | --- | --- | --- |
-| [`mojing`](./crates/mojing) | Unified top-level facade crate (`default = []`, optional `features = ["native"]`) | Native & `wasm32` |
-| [`mojing-core`](./crates/mojing-core) | Platform-agnostic GPU-driven 3D engine core (`Engine`, `MojingError`, PBR, IBL, Render Graph, BVH, WGSL) | Native & `wasm32` |
-| [`mojing-native`](./crates/mojing-native) | Offscreen headless Metal/Vulkan/DX12 renderer (`HeadlessRenderer`) & Golden Image harness | Native (Metal / Vulkan / DX12) |
+| [`mojing`](./crates/mojing) | Unified top-level facade crate (`default = []`, optional `features = ["native"]`, `features = ["window"]`) | Native & `wasm32` |
+| [`mojing-core`](./crates/mojing-core) | Platform-agnostic GPU-driven 3D engine core (`Engine`, `MojingError`, PBR, IBL, Render Graph, BVH, WGSL, `OrbitController`, `FlyController`, `OffscreenTarget`) | Native & `wasm32` |
+| [`mojing-native`](./crates/mojing-native) | Offscreen headless Metal/Vulkan/DX12 renderer (`HeadlessRenderer`), Golden Image harness, and opt-in `window` host (`WindowApp` / `SurfaceHost`) | Native (Metal / Vulkan / DX12) |
 
 ## Quick Start
 
@@ -53,10 +53,13 @@ Add `mojing` to your `Cargo.toml`:
 ```toml
 [dependencies]
 # Lightweight default (platform-agnostic core, works on Native and wasm32)
-mojing = "0.1.0"
+mojing = "0.1.2"
 
 # Optional: enable native offscreen HeadlessRenderer & Golden Image utilities
-# mojing = { version = "0.1.0", features = ["native"] }
+# mojing = { version = "0.1.2", features = ["native"] }
+
+# Optional: enable interactive native desktop window host (winit + SurfaceHost + WindowApp)
+# mojing = { version = "0.1.2", features = ["window"] }
 ```
 
 ### Headless Offscreen Render Example
@@ -85,10 +88,14 @@ fn main() -> mojing::MojingResult<()> {
 }
 ```
 
-### Run the Interactive Desktop Demo
+### Run the Interactive Desktop Demos
 
 ```bash
-cargo run -p mojing-native --example desktop_demo
+# Concise WindowApp + OrbitController desktop showcase
+cargo run -p mojing-native --features window --example desktop_demo
+
+# Zero-copy OffscreenTarget + pure egui 0.37 Route A inspector on wgpu 31
+cargo run -p mojing-studio
 ```
 
 ## Testing & Quality Gates

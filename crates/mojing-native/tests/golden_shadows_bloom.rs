@@ -177,14 +177,10 @@ fn golden_week4_shadows_bloom_aces_and_runtime_controls() {
         roughness: 0.4,
         ..Default::default()
     });
-    let pool_key = renderer.engine.create_instanced_pool(
-        20,
-        box_geo,
-        inst_mat,
-        500,
-        TransformMode::Trs,
-        true,
-    );
+    let pool_key =
+        renderer
+            .engine
+            .create_instanced_pool(20, box_geo, inst_mat, 500, TransformMode::Trs, true);
     {
         let pool = renderer.engine.instanced_pools.get_mut(pool_key).unwrap();
         pool.set_active_count(500).unwrap();
@@ -203,7 +199,11 @@ fn golden_week4_shadows_bloom_aces_and_runtime_controls() {
     }
 
     let mut cam = CameraRecord::new_perspective(45.0_f32.to_radians(), 512.0 / 384.0, 0.1, 200.0);
-    cam.look_at(Vec3::new(0.0, 4.2, 8.6), Vec3::new(0.0, -0.35, 0.0), Vec3::Y);
+    cam.look_at(
+        Vec3::new(0.0, 4.2, 8.6),
+        Vec3::new(0.0, -0.35, 0.0),
+        Vec3::Y,
+    );
     let cam_key = renderer.engine.scene.create_camera(cam);
 
     // 1. Primary Golden Image: Shadows ON + MSAA 4x + Bloom ON + ACES.

@@ -191,8 +191,8 @@ impl GeometryBvh {
 
             for &tid in &tri_indices[first..first + count] {
                 let ti = tid as usize;
-                let bin = (((centroids[ti][axis] - min_c) * scale) as usize)
-                    .min(Self::SAH_BINS - 1);
+                let bin =
+                    (((centroids[ti][axis] - min_c) * scale) as usize).min(Self::SAH_BINS - 1);
                 bin_counts[bin] += 1;
                 bin_mins[bin] = bin_mins[bin].min(tri_mins[ti]);
                 bin_maxs[bin] = bin_maxs[bin].max(tri_maxs[ti]);
@@ -298,7 +298,14 @@ impl GeometryBvh {
         nodes[node_idx].tri_count = 0;
 
         Self::subdivide(left_idx, nodes, tri_indices, centroids, tri_mins, tri_maxs);
-        Self::subdivide(left_idx + 1, nodes, tri_indices, centroids, tri_mins, tri_maxs);
+        Self::subdivide(
+            left_idx + 1,
+            nodes,
+            tri_indices,
+            centroids,
+            tri_mins,
+            tri_maxs,
+        );
     }
 
     /// Returns the local-space AABB enclosing the entire mesh.
@@ -336,7 +343,13 @@ impl GeometryBvh {
         );
 
         let root = &self.nodes[0];
-        intersect_ray_aabb(local_ray, inv_dir, root.aabb_min, root.aabb_max, max_distance)?;
+        intersect_ray_aabb(
+            local_ray,
+            inv_dir,
+            root.aabb_min,
+            root.aabb_max,
+            max_distance,
+        )?;
 
         let mut stack = [0usize; 64];
         let mut sp = 0usize;
@@ -451,7 +464,13 @@ fn surface_area(extent: Vec3) -> f32 {
 
 /// Fast slab-method Ray-AABB intersection returning `Some(t_near)` if the ray enters `[0, max_t]`.
 #[inline]
-pub fn intersect_ray_aabb(ray: Ray, inv_dir: Vec3, min: Vec3, max: Vec3, max_t: f32) -> Option<f32> {
+pub fn intersect_ray_aabb(
+    ray: Ray,
+    inv_dir: Vec3,
+    min: Vec3,
+    max: Vec3,
+    max_t: f32,
+) -> Option<f32> {
     let t0 = (min - ray.origin) * inv_dir;
     let t1 = (max - ray.origin) * inv_dir;
     let tmin = t0.min(t1).max_element().max(0.0);
@@ -513,7 +532,9 @@ mod tests {
         let bvh = GeometryBvh::build(&geo);
 
         let ray = Ray::new(Vec3::new(0.5, 0.5, 5.0), Vec3::NEG_Z);
-        let hit = bvh.intersect_ray(ray, 100.0).expect("ray must hit triangle");
+        let hit = bvh
+            .intersect_ray(ray, 100.0)
+            .expect("ray must hit triangle");
         assert!((hit.distance - 5.0).abs() < 1e-5);
         assert!((hit.point - Vec3::new(0.5, 0.5, 0.0)).length() < 1e-5);
         assert!((hit.normal - Vec3::Z).length() < 1e-5);

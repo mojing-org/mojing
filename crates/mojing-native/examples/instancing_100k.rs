@@ -134,7 +134,10 @@ impl Instancing100kState {
             for i in 0..INSTANCE_COUNT {
                 let gx = (i % GRID_SIDE) as f32 / GRID_SIDE as f32;
                 let gz = (i / GRID_SIDE) as f32 / GRID_SIDE as f32;
-                let _ = pool.set_color(i, [0.95 - gx * 0.65, 0.42 + gz * 0.45, 0.25 + gx * 0.7, 1.0]);
+                let _ = pool.set_color(
+                    i,
+                    [0.95 - gx * 0.65, 0.42 + gz * 0.45, 0.25 + gx * 0.7, 1.0],
+                );
             }
         }
 
@@ -189,7 +192,8 @@ impl Instancing100kState {
         }
 
         let frame = match self.surface.get_current_texture() {
-            wgpu::CurrentSurfaceTexture::Success(f) | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
+            wgpu::CurrentSurfaceTexture::Success(f)
+            | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
             wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
                 self.surface
                     .configure(self.engine.device(), &self.surface_config);
