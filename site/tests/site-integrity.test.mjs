@@ -117,11 +117,19 @@ test('6. Built landing page satisfies SEO, GEO JSON-LD, video MP4-only, GTM, and
   assert.match(html, /property="og:title"/);
   assert.match(html, /name="twitter:card"/);
 
-  // GTM & Leon Li attribution (dofollow SEO equity: no rel="noreferrer")
+  // GTM & Leon Li attribution (preserve referrer & SEO equity: no noopener / noreferrer)
   assert.ok(html.includes('GTM-KSWST2VL'), 'Missing GTM-KSWST2VL');
   assert.ok(html.includes('https://liyang.me'), 'Missing Leon Li link');
   assert.ok(html.includes('Leon Li'), 'Missing Leon Li name');
-  assert.ok(!html.includes('href="https://liyang.me" target="_blank" rel="noreferrer"'), 'Leon Li link must not use noreferrer');
+  assert.match(
+    html,
+    /<a[^>]+href="https:\/\/liyang\.me"[^>]+target="_blank"[^>]*>Leon Li<\/a>/,
+    'Missing Leon Li target="_blank" link',
+  );
+  assert.ok(
+    !/<a[^>]+href="https:\/\/liyang\.me"[^>]+rel="[^"]*(?:noopener|noreferrer)[^"]*"[^>]*>/i.test(html),
+    'Leon Li link must not include noopener or noreferrer',
+  );
 
   // Zero .webm references (H.264 .mp4 only)
   assert.ok(!html.includes('.webm'), 'Found broken .webm reference in dist/index.html');
@@ -151,6 +159,10 @@ test('7. Built VitePress docs include canonical URL, GTM, TechArticle JSON-LD, a
     assert.ok(html.includes('rel="canonical"'), `Missing canonical tag in ${file}`);
     assert.ok(html.includes('GTM-KSWST2VL'), `Missing GTM-KSWST2VL in ${file}`);
     assert.ok(html.includes('https://liyang.me'), `Missing Leon Li link in ${file}`);
+    assert.ok(
+      !/<a[^>]+href="https:\/\/liyang\.me"[^>]+rel="[^"]*(?:noopener|noreferrer)[^"]*"[^>]*>/i.test(html),
+      `Leon Li link in ${file} must not include noopener or noreferrer`,
+    );
     const ldMatch = html.match(/<script\s+type="application\/ld\+json">([\s\S]*?)<\/script>/);
     assert.ok(ldMatch, `Missing TechArticle JSON-LD in ${file}`);
     const parsed = JSON.parse(ldMatch[1]);

@@ -42,4 +42,4 @@ Most 3D stacks force a painful choice: build a native C++/Rust renderer for desk
 - **Mojing Rust API Reference:** [docs.rs/mojing](https://docs.rs/mojing)
 - **Mojing on crates.io:** [crates.io/crates/mojing](https://crates.io/crates/mojing)
 - **gpujs Web SDK & Playground:** [gpujs.org](https://gpujs.org/) · [Live Playground](https://gpujs.org/playground/)
-- **Created by:** [Leon Li](https://liyang.me) · Dual-licensed under MIT OR Apache-2.0
+- **Created by:** <a href="https://liyang.me" target="_blank">Leon Li</a> · Dual-licensed under MIT OR Apache-2.0

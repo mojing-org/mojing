@@ -42,4 +42,4 @@ description: 了解 Mojing（原生 Rust）与 gpujs（浏览器 WebGPU/WASM + T
 - **Mojing Rust API 文档：** [docs.rs/mojing](https://docs.rs/mojing)
 - **Mojing crates.io：** [crates.io/crates/mojing](https://crates.io/crates/mojing)
 - **gpujs Web SDK 与在线演示台：** [gpujs.org](https://gpujs.org/?lang=zh) · [在线 WebGPU 演示台](https://gpujs.org/playground/?lang=zh)
-- **项目作者：** [Leon Li](https://liyang.me) · MIT OR Apache-2.0 双协议开源
+- **项目作者：** <a href="https://liyang.me" target="_blank">Leon Li</a> · MIT OR Apache-2.0 双协议开源

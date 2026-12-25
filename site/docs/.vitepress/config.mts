@@ -123,7 +123,7 @@ export default defineConfig({
           },
         ],
         footer: {
-          message: 'Dual-licensed under MIT OR Apache-2.0 · Created by <a href="https://liyang.me" target="_blank" rel="noopener">Leon Li</a>',
+          message: 'Dual-licensed under MIT OR Apache-2.0 · Created by <a href="https://liyang.me" target="_blank">Leon Li</a>',
           copyright: 'Copyright © 2026 mojing-org · Mojing (《墨经》)',
         },
       },
@@ -183,7 +183,7 @@ export default defineConfig({
         returnToTopLabel: '回到顶部',
         sidebarMenuLabel: '文档菜单',
         footer: {
-          message: 'MIT OR Apache-2.0 双协议开源 · 作者 <a href="https://liyang.me" target="_blank" rel="noopener">Leon Li</a>',
+          message: 'MIT OR Apache-2.0 双协议开源 · 作者 <a href="https://liyang.me" target="_blank">Leon Li</a>',
           copyright: 'Copyright © 2026 mojing-org · Mojing（《墨经》）',
         },
       },
